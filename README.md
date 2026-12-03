@@ -1,3 +1,5 @@
+![Radius](assets/icon-small.png)
+
 # Radius
 
 **情绪是光，只有这一刻。**
