@@ -179,3 +179,13 @@ v0.3 补充，不改 18 项验收本身。
 
 无。原先 3 条已于 2026-12-03 经实例拥有者批准并落实，见 `CHANGELOG.md`
 “已决定”一节。
+
+## 更新（2026-12-03）：0.3.1 向量模型不再绑死一家
+
+`config.json` 的 embedding 默认改成空，由部署的人自己选；Key 可选，
+本地 Ollama 这类不要 Key 的接口留空就能用，不发 Authorization 头。
+新增 `tests/test_embedding.py`（无 Key 不发鉴权头、有 Key 照常发
+Bearer）；`test_acc18_operators_pinned` 改为断言默认 model /
+provider 为空。全量测试 175 个，全过（`Ran 175 tests / OK`）。
+上面写的 13 工具 / 131 测试、16 工具 / 173 测试是写当时记录的
+数字，留作记录。

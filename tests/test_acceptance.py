@@ -325,8 +325,10 @@ class Acceptance(unittest.TestCase):
 
     def test_acc18_operators_pinned(self):
         emb = self.cfg["embedding"]
-        self.assertEqual(emb["model"], "BAAI/bge-m3")
-        self.assertEqual(emb["provider"], "siliconflow")
+        # 0.3.1: no default provider is pinned any more; the deployer picks
+        # one (local Ollama, a free tier, or a paid provider).
+        self.assertEqual(emb["model"], "")
+        self.assertEqual(emb["provider"], "")
         self.assertEqual(self.cfg["decay"]["inactive_threshold"], 0.15)
         empty_client = EmbeddingClient(model="", provider="", url="",
                                        api_key="")

@@ -5,7 +5,7 @@
 [![CI](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml/badge.svg)](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3.12.0/)
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue.svg)](VERSION)
+[![Version 0.3.1](https://img.shields.io/badge/version-0.3.1-blue.svg)](VERSION)
 
 自托管的 AI 情绪连续层 · Python + MCP · MIT 开源
 
@@ -120,10 +120,12 @@ Claude Code 把下面这段放进项目 `.mcp.json` 的 `mcpServers`；Cherry St
 | 环境变量 | 用途 |
 |---|---|
 | `RADIUS_API_TOKEN` | POST /mcp 的 `Authorization: Bearer` token，自己生成一串随机值放这里 |
-| `SELF_STATE_FEELING_EMBEDDING_URL` / `SELF_STATE_FEELING_EMBEDDING_API_KEY` | embedding 接入（向量余弦；未配置时 recall 失败关闭，commit 照常写并明示防重复检查跳过） |
+| `SELF_STATE_FEELING_EMBEDDING_URL` / `SELF_STATE_FEELING_EMBEDDING_API_KEY` | embedding 接入（向量余弦，任何 OpenAI 兼容的接口都行；本地不要 Key 的也能用，Key 留空就行；未配置时 recall 失败关闭，commit 照常写并明示防重复检查跳过） |
 | `JULIUS_MCP_URL` / `JULIUS_MCP_TOKEN` | 日记直通（可选）：接已有的外部 daily_log 日记服务；没配时用 Radius 自带的内置日记（`data/diary.json`），不用另外装什么 |
 | `RADIUS_DATA_DIR` / `RADIUS_CONFIG` / `RADIUS_HTTP_PORT` | 可选覆盖，默认 `data/`、`config.json`、28102 |
 | `RADIUS_HTTP_HOST` | 可选覆盖，默认 `127.0.0.1`；只在 Docker 里由 compose.yaml 改成 `0.0.0.0`（宿主机一侧仍只映射到 `127.0.0.1`） |
+
+**向量模型怎么选**：不绑死哪一家。本地免费就用 Ollama（`nomic-embed-text`，地址 `http://127.0.0.1:11434/v1/embeddings`，不用 Key）；想用免费额度就用 Google AI Studio 的 `gemini-embedding-001`；付费的 SiliconFlow、OpenAI 也行。模型名写在 `config.json` 的 `embedding.model` 里，地址和 Key 放环境变量，`.env.example` 里有现成的样子。
 
 ---
 
@@ -264,7 +266,7 @@ embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_A
 
 **recall 报错说 embedding 不可用？**
 
-这是故意设计好的：没配 embedding 时 `radius_recall` 会明确报错，不会悄悄退回词频；`radius_commit` 不受影响，照常写，还会在返回里明说防重复检查跳过了。把 embedding 配好（见上面的环境变量表）就恢复了。
+这是故意设计好的：没配 embedding 时 `radius_recall` 会明确报错，不会悄悄退回词频；`radius_commit` 不受影响，照常写，还会在返回里明说防重复检查跳过了。把 embedding 配好（见上面的环境变量表）就恢复了。配哪家都行，上面环境变量表下面写了三条路，本地免费、免费额度、付费的都能走。
 
 **日记读不到？**
 

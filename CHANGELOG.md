@@ -1,5 +1,21 @@
 # CHANGELOG — Radius v0.3
 
+## 0.3.1 — 2026-12-03 — 向量模型不再绑死一家
+
+之前默认写死 SiliconFlow / BAAI/bge-m3，别人想用还得先花钱配一家
+付费服务。现在默认不绑任何一家：
+
+- `config.json` 的 `embedding.model` / `provider` 默认留空，部署的
+  人自己选；也可以用 `SELF_STATE_FEELING_EMBEDDING_MODEL` /
+  `_PROVIDER` 环境变量填。
+- Key 改成可选：本地不要 Key 的接口（比如本机 Ollama）留空就能
+  用，不发 Authorization 头；需要 Key 的照常发 Bearer。
+- `.env.example` 和 README 里写了三条路：本地 Ollama 免费、
+  Google AI Studio 免费额度、SiliconFlow / OpenAI 这类付费的。
+- 已经按老默认配好的实例，模型是写在 `config.json` 里的，同步这
+  版时记得先把模型和 provider 挪到环境变量里，或者保留原来的
+  `config.json`，不然 recall 会因为模型没配而失败关闭。
+
 ## Unreleased
 
 - 仓库整理（对标同类开源仓库后补齐）：新增 GitHub Actions CI（`.github/workflows/ci.yml`，Python 3.12，每次 push 和 PR 跑全量测试）、`SECURITY.md`、`CODE_OF_CONDUCT.md`、issue / PR 模板、`.dockerignore`、`VERSION` 文件、`pyproject.toml`；`CONTRIBUTING.md` 扩写；`.gitignore` 补齐 Python 常规忽略项；README 加徽章、常见问题和文档索引；`src/cli.py` 新增 `version` 子命令。

@@ -8,7 +8,11 @@ Credentials (URL / API key) are read from the process environment only
 (SELF_STATE_FEELING_EMBEDDING_URL / _API_KEY, as already used by the
 original emotion system on this server). They are never written to a file,
 never logged, and never appear in config.json, which only holds
-model / provider.
+model / provider. The key is optional: local endpoints that need no
+authentication (for example a locally running Ollama) work with the key
+left empty, in which case no Authorization header is sent. Any
+OpenAI-compatible embeddings endpoint works here; no single provider
+is assumed.
 """
 
 from __future__ import annotations
@@ -84,17 +88,17 @@ class EmbeddingClient:
     def _require_configured(self):
         if not self.model:
             raise EmbeddingUnavailableError(
-                "embedding model is not configured (config.embedding.model "
-                "is empty); recall / duplicate check is unavailable, "
-                "refusing to fall back to any lexical similarity")
+                "embedding model is not configured: set "
+                "config.json embedding.model, or "
+                "SELF_STATE_FEELING_EMBEDDING_MODEL. Any OpenAI-compatible "
+                "embeddings endpoint works (a local Ollama, a free tier, "
+                "or a paid provider); recall / duplicate check is "
+                "unavailable, refusing to fall back to any lexical "
+                "similarity")
         if self._vector_fn is None and not self.url:
             raise EmbeddingUnavailableError(
                 "embedding endpoint URL is not configured; recall / "
                 "duplicate check is unavailable")
-        if self._vector_fn is None and not self._api_key:
-            raise EmbeddingUnavailableError(
-                "embedding API key is not configured; recall / duplicate "
-                "check is unavailable")
 
     def embed(self, texts: list) -> list:
         self._require_configured()
@@ -109,11 +113,11 @@ class EmbeddingClient:
                     "embedding fixture returned wrong vector count")
             return vectors
         payload = json.dumps({"model": self.model, "input": list(texts)}).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
         req = urllib.request.Request(
-            self.url, data=payload,
-            headers={"Content-Type": "application/json",
-                     "Authorization": f"Bearer {self._api_key}"},
-            method="POST")
+            self.url, data=payload, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
