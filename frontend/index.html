@@ -179,6 +179,20 @@ textarea.ta:focus{outline:none;border-color:var(--beam)}
 .diary-dates button:last-child{border-bottom:1px solid var(--line)}
 .diary-dates button[aria-pressed=true]{color:var(--ink);font-weight:600}
 .diary-dates button:active{color:var(--beam)}
+.diary-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 18px}
+.diary-pager button{flex:none;width:48px;height:48px;min-height:48px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.diary-pager button svg{width:22px;height:22px}
+.diary-pager button:disabled{opacity:.32;cursor:not-allowed}
+.diary-pager button:active:not(:disabled){transform:scale(.95)}
+.diary-pager-center{text-align:center;min-width:0}
+.diary-big-date{font-family:var(--serif);font-size:27px;font-weight:600;letter-spacing:.05em;line-height:1.3}
+.diary-big-sub{font-size:12.5px;color:var(--muted);letter-spacing:.14em;margin-top:4px}
+.diary-page{padding:28px 24px 20px}
+.diary-page::before{display:none}
+.dp-body{font-family:var(--serif);font-size:18px;line-height:2.05;letter-spacing:.02em;color:var(--ink)}
+.dp-body p{white-space:pre-wrap}
+.dp-body p + p{margin-top:1.15em}
+.diary-page .page-foot{margin-top:22px}
 .margin-note{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--beam) 10%,var(--card));font-family:var(--serif);font-size:15px}
 .margin-note small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.14em;color:var(--beam);margin-bottom:2px}
 .note-form{display:flex;gap:8px;margin-top:12px}
@@ -477,27 +491,23 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
 <!-- ================= 日记 ================= -->
 <section id="p-diary" role="tabpanel" aria-labelledby="t-diary" hidden>
   <h1>日记</h1>
-  <p class="sub">日记一次全读回来，按日期倒序排。点哪天看哪天；接口没返回的日子就是没写。</p>
-  <div class="diary-cover" aria-hidden="true">
-    <span class="dc-book">📔</span>
-    <span><b>日记本打开啦</b><span>下面选一天，就能翻到那一页；最底下还能写下现在的感觉。</span></span>
-    <span class="dc-spark">✦</span>
+  <p class="sub">一天一页。点左右箭头，翻到相邻的有日记的日子；想直接跳到某一天，用下面按月整理的列表。</p>
+  <div class="diary-pager">
+    <button type="button" id="dayPrev" aria-label="上一天有日记的日子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+    <div class="diary-pager-center">
+      <div class="diary-big-date" id="diaryBigDate">正在读日记…</div>
+      <div class="diary-big-sub" id="diaryBigSub"></div>
+    </div>
+    <button type="button" id="dayNext" aria-label="下一天有日记的日子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
   </div>
-  <div class="diary-summary" id="diarySummary"><span class="spin"></span>正在读日记…</div>
-  <div id="diaryIndex"></div>
-  <div class="diary-nav">
-    <button type="button" id="weekPrev">‹ 上一周</button>
-    <span class="m-label" id="weekLabel"></span>
-    <button type="button" id="weekNext">下一周 ›</button>
-  </div>
-  <div class="week" id="week" role="group" aria-label="选择日期"></div>
-  <article class="page" id="diaryPage" aria-live="polite"><p class="empty">正在读…</p></article>
+  <article class="page diary-page" id="diaryPage" aria-live="polite"><p class="empty">正在读…</p></article>
   <form class="note-form" id="note-form">
     <label for="note-in" class="sr-only">在页边留一句</label>
     <input id="note-in" maxlength="120" placeholder="在页边留一句…" autocomplete="off">
     <button class="btn" type="submit">留下</button>
   </form>
   <div class="msg" id="noteMsg" role="status"></div>
+  <div id="diaryIndex"></div>
   <h2>写下现在的感觉</h2>
   <div class="card">
     <p style="font-size:13px;color:var(--muted);margin-bottom:14px">调用 radius_commit。愉悦和能量只有三档，没有小数——接口本身就拒绝浮点数。说不清的字段就留空，不硬编。</p>
@@ -1368,83 +1378,54 @@ function diaryByDate(){
 function renderDiary(){
   if(typeof renderDiaryPortal==='function') renderDiaryPortal();
   var WD='日一二三四五六';
-  var sumEl=$('#diarySummary'), idxEl=$('#diaryIndex');
+  var idxEl=$('#diaryIndex');
   if(state.diaryError){
-    if(sumEl) sumEl.textContent='日记暂时读不到。';
+    var bd0=$('#diaryBigDate'); if(bd0) bd0.textContent='日记读不到';
+    var bs0=$('#diaryBigSub'); if(bs0) bs0.textContent='';
+    var pv0=$('#dayPrev'), nx0=$('#dayNext');
+    if(pv0) pv0.disabled=true; if(nx0) nx0.disabled=true;
     $('#diaryPage').innerHTML='<p class="empty">没连上，日记读不到。</p>';
     if(idxEl) idxEl.innerHTML='';
-    var wk0=$('#week'); if(wk0) wk0.innerHTML='';
-    var wl0=$('#weekLabel'); if(wl0) wl0.textContent='';
     return;
   }
   if(state.diaryEntries==null){
-    if(sumEl) sumEl.innerHTML='<span class="spin"></span>正在读日记…';
+    var bdL=$('#diaryBigDate'); if(bdL) bdL.textContent='正在读日记…';
     return;
   }
   var entries=state.diaryEntries;
   var byDate=diaryByDate();
   var dates=Object.keys(byDate).sort().reverse();
-  if(!curDay){
-    curDay=dates.length?dates[0]:isoKeyOf(new Date());
-    weekAnchor=new Date(curDay+'T12:00:00');
-  }
-  if(!weekAnchor) weekAnchor=new Date(curDay+'T12:00:00');
-  /* summary: counts computed from what the interface actually returned */
-  if(sumEl){
-    if(!entries.length){
-      sumEl.textContent='接口这次没有返回日记。下面每一天都会如实显示没写。';
-    } else {
-      var counts={};
-      entries.forEach(function(en){ var mk=en.date.slice(0,7); counts[mk]=(counts[mk]||0)+1; });
-      var parts=Object.keys(counts).sort().reverse().map(function(mk){
-        var pp=mk.split('-');
-        return '<strong>'+Number(pp[1])+' 月 '+counts[mk]+' 条</strong>';
-      });
-      sumEl.innerHTML='接口共返回 <strong>'+entries.length+' 条</strong> · '+parts.join(' · ')+' · 最早 '+esc(dates[dates.length-1]||'')+'，最新 '+esc(dates[0]||'');
-    }
-  }
-  /* week strip: the Sun–Sat week containing weekAnchor */
-  var anchor=new Date(weekAnchor.getFullYear(),weekAnchor.getMonth(),weekAnchor.getDate());
-  var sunday=new Date(anchor); sunday.setDate(anchor.getDate()-anchor.getDay());
-  var days=[];
-  for(var i=0;i<7;i++){ var d=new Date(sunday); d.setDate(sunday.getDate()+i); days.push(d); }
-  var todayK=isoKeyOf(new Date());
-  var wk=$('#week'); wk.innerHTML='';
-  days.forEach(function(d){
-    var k=isoKeyOf(d);
-    var has=!!byDate[k];
-    var b=document.createElement('button'); b.type='button';
-    b.className=(has?'has ':'')+(k===todayK?'today':'');
-    b.setAttribute('aria-pressed',k===curDay?'true':'false');
-    b.setAttribute('aria-label',(d.getMonth()+1)+'月'+d.getDate()+'日 周'+WD[d.getDay()]+(has?'，有日记':'，没写'));
-    b.innerHTML='<span>'+(k===todayK?'今天':'周'+WD[d.getDay()])+'</span><b>'+d.getDate()+'</b><i></i>';
-    b.addEventListener('click',function(){ curDay=k; weekAnchor=new Date(k+'T12:00:00'); renderDiary(); });
-    wk.appendChild(b);
-  });
-  var wl=$('#weekLabel');
-  if(wl) wl.textContent=(days[0].getMonth()+1)+'月'+days[0].getDate()+'日 – '+(days[6].getMonth()+1)+'月'+days[6].getDate()+'日';
-  var minD=new Date(); minD.setDate(minD.getDate()-119);
-  var prevBtn=$('#weekPrev'), nextBtn=$('#weekNext');
-  if(prevBtn) prevBtn.disabled = days[0]<=new Date(minD.getFullYear(),minD.getMonth(),minD.getDate());
-  if(nextBtn) nextBtn.disabled = days[6]>=new Date();
-  /* paper: selected day */
+  if(!curDay||!byDate[curDay]) curDay=dates.length?dates[0]:isoKeyOf(new Date());
+  /* date header: big date in the middle; arrows flip to the neighbouring day that has a diary */
   var parts=curDay.split('-').map(Number);
   var dt=new Date(parts[0],parts[1]-1,parts[2]);
   var dayEntries=(byDate[curDay]||[]).slice().reverse();
-  var html='<div class="page-date">'+parts[0]+'年'+parts[1]+'月'+parts[2]+'日 · 周'+WD[dt.getDay()]+'</div>';
+  var idx=dates.indexOf(curDay);
+  var bd=$('#diaryBigDate'); if(bd) bd.textContent=parts[0]+'年'+parts[1]+'月'+parts[2]+'日';
+  var bs=$('#diaryBigSub');
+  if(bs) bs.textContent= dates.length? ('周'+WD[dt.getDay()]+' · 这天 '+dayEntries.length+' 条 · 第 '+(dates.length-idx)+' / '+dates.length+' 天') : '还没有日记';
+  var pv=$('#dayPrev'), nx=$('#dayNext');
+  if(pv) pv.disabled= !(idx>=0&&idx<dates.length-1);
+  if(nx) nx.disabled= !(idx>0);
+  /* paper: the selected day on one clean page, big type, loose lines and paragraphs */
   if(!dayEntries.length){
-    html+='<p class="empty">这一天没写。</p>';
     $('#note-form').style.display='none';
+    $('#diaryPage').innerHTML='<p class="empty">这一天没写。</p>';
   } else {
     $('#note-form').style.display='';
-    html+='<div class="page-meta">这天共 '+dayEntries.length+' 条</div><div class="page-body">'+dayEntries.map(function(en){ return esc(en.text||'（这条没有正文）'); }).join('\n\n')+'</div><div class="page-foot">— '+esc(aiName())+'</div>';
+    var paras=[];
+    dayEntries.forEach(function(en){
+      var tx=(en.text||'').trim();
+      if(!tx){ paras.push('（这条没有正文）'); return; }
+      tx.split(/\n\s*\n/).forEach(function(p){ if(p.trim()) paras.push(p.trim()); });
+    });
+    $('#diaryPage').innerHTML='<div class="dp-body">'+paras.map(function(p){ return '<p>'+esc(p)+'</p>'; }).join('')+'</div><div class="page-foot">— '+esc(aiName())+'</div>';
   }
-  $('#diaryPage').innerHTML=html;
   /* index: every returned date, grouped by month, newest first */
   if(idxEl){
     if(!dates.length){ idxEl.innerHTML=''; }
     else {
-      var ih='<h2>日期时间线 · 按月整理</h2><div class="diary-tl">';
+      var ih='<h2>跳到某一天 · 按月整理</h2><div class="diary-tl">';
       var lastMonth='';
       dates.forEach(function(dk){
         var mk=dk.slice(0,7);
@@ -1467,16 +1448,27 @@ function renderDiary(){
       idxEl.querySelectorAll('button[data-day]').forEach(function(b){
         b.addEventListener('click',function(){
           curDay=b.getAttribute('data-day');
-          weekAnchor=new Date(curDay+'T12:00:00');
           renderDiary();
-          $('#diaryPage').scrollIntoView({behavior:'smooth',block:'start'});
+          var pg=document.querySelector('.diary-pager');
+          if(pg) pg.scrollIntoView({behavior:'smooth',block:'start'});
         });
       });
     }
   }
 }
-document.getElementById('weekPrev').addEventListener('click',function(){ if(!weekAnchor) weekAnchor=new Date(); weekAnchor.setDate(weekAnchor.getDate()-7); renderDiary(); });
-document.getElementById('weekNext').addEventListener('click',function(){ if(!weekAnchor) weekAnchor=new Date(); weekAnchor.setDate(weekAnchor.getDate()+7); renderDiary(); });
+function flipDay(delta){
+  var ds=Object.keys(diaryByDate()).sort().reverse();
+  var i=ds.indexOf(curDay);
+  if(i<0) return;
+  var j=i+delta;
+  if(j<0||j>=ds.length) return;
+  curDay=ds[j];
+  renderDiary();
+  var pg=document.querySelector('.diary-pager');
+  if(pg) pg.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.getElementById('dayPrev').addEventListener('click',function(){ flipDay(1); });
+document.getElementById('dayNext').addEventListener('click',function(){ flipDay(-1); });
 $('#note-form').addEventListener('submit',function(ev){
   ev.preventDefault();
   var msg=$('#noteMsg'); var v=$('#note-in').value.trim();
