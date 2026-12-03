@@ -189,6 +189,16 @@ textarea.ta:focus{outline:none;border-color:var(--beam)}
 .cal-grid button[aria-pressed=true] .cal-dot{background:var(--beam)}
 .cal-grid button:active{color:var(--beam)}
 .cal-grid button[aria-pressed=true]:active{color:var(--paper)}
+.cal-collapsed{margin:0 0 14px}
+.cal-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-height:44px;cursor:pointer;text-align:left}
+.cal-entry:active{transform:scale(.99)}
+.cal-entry-label{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.05em;color:var(--ink)}
+.cal-entry-count{font-family:var(--sans);font-size:11.5px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-left:7px}
+.cal-entry-chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .2s ease}
+.cal-entry-chev.up{transform:rotate(180deg)}
+.cal-title-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;cursor:pointer;padding:6px 4px;min-height:36px;border-radius:10px;color:var(--ink)}
+.cal-title-btn .cal-entry-chev{width:16px;height:16px}
+@media (prefers-reduced-motion: reduce){.cal-entry-chev{transition:none}.cal-entry:active{transform:none}}
 .diary-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
 .diary-pager button{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
 .diary-pager button svg{width:18px;height:18px}
@@ -501,7 +511,7 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
 <!-- ================= 日记 ================= -->
 <section id="p-diary" role="tabpanel" aria-labelledby="t-diary" hidden>
   <h1>日记</h1>
-  <p class="sub">一天一页。点月历里哪一天，就翻到那一天；有小点、字更重的日子写了日记。月历上面的箭头换月份，下面的小箭头翻到相邻的有日记的日子。</p>
+  <p class="sub">一天一页。点上面的月份那一行展开月历，点哪一天就翻到那一天；有小点、字更重的日子写了日记。月历上面的箭头换月份，下面的小箭头翻到相邻的有日记的日子。</p>
   <div id="diaryIndex"></div>
   <div class="diary-pager">
     <button type="button" id="dayPrev" aria-label="上一天有日记的日子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
@@ -1333,7 +1343,7 @@ function renderTimeline(){
 /* diary: entries via radius_diary_read */
 var curDay=null;
 var weekAnchor=null;
-var calYear=null, calMonth=null;
+var calYear=null, calMonth=null, calOpen=false;
 function pad2(n){ return (n<10?'0':'')+n; }
 function isoKeyOf(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
 function parseDiaryDate(v){
@@ -1448,9 +1458,16 @@ function renderCalendar(idxEl,byDate,dates){
   var cells=Math.ceil((offset+dim)/7)*7;
   var monthCount=dates.filter(function(x){ return x.slice(0,7)===calYear+'-'+pad2(calMonth+1); }).length;
   var todayKey=isoKeyOf(new Date());
+  var monthLabel=calYear+'年'+(calMonth+1)+'月';
+  if(!calOpen){
+    idxEl.innerHTML='<div class="cal cal-collapsed"><button type="button" class="cal-entry" id="calToggle" aria-expanded="false" aria-label="展开月历，当前是'+monthLabel+'"><span class="cal-entry-label">'+monthLabel+(monthCount?'<span class="cal-entry-count">写了 '+monthCount+' 天</span>':'')+'</span><svg class="cal-entry-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5L12 15.5L18 9.5"/></svg></button></div>';
+    var tg0=idxEl.querySelector('#calToggle');
+    if(tg0) tg0.addEventListener('click',function(){ calOpen=true; renderDiary(); });
+    return;
+  }
   var ih='<div class="cal"><div class="cal-head">'
     +'<button type="button" data-cal="-1" aria-label="上个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>'
-    +'<div class="cal-title">'+calYear+'年'+(calMonth+1)+'月'+(monthCount?'<span>写了 '+monthCount+' 天</span>':'')+'</div>'
+    +'<button type="button" class="cal-title-btn" id="calToggle" aria-expanded="true" aria-label="收起月历"><span class="cal-title">'+monthLabel+(monthCount?'<span>写了 '+monthCount+' 天</span>':'')+'</span><svg class="cal-entry-chev up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5L12 15.5L18 9.5"/></svg></button>'
     +'<button type="button" data-cal="1" aria-label="下个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>'
     +'</div><div class="cal-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="cal-grid">';
   for(var i=0;i<cells;i++){
@@ -1465,6 +1482,8 @@ function renderCalendar(idxEl,byDate,dates){
   }
   ih+='</div></div>';
   idxEl.innerHTML=ih;
+  var tg1=idxEl.querySelector('#calToggle');
+  if(tg1) tg1.addEventListener('click',function(){ calOpen=false; renderDiary(); });
   idxEl.querySelectorAll('button[data-cal]').forEach(function(b){
     b.addEventListener('click',function(){
       var nd=new Date(calYear,calMonth+Number(b.getAttribute('data-cal')),1);
@@ -1604,7 +1623,7 @@ $('#commitForm').addEventListener('submit',function(ev){
     $('#commitForm').reset();
     getPleasure.reset(); getArousal.reset(); getOpenness.reset(); getTemperature.reset(); getDominance.reset();
     document.querySelectorAll('#segPleasure button,#segArousal button,#segOpenness button,#segTemperature button,#segDominance button').forEach(function(x){x.classList.remove('on');});
-    curDay=null; weekAnchor=null; calYear=null; calMonth=null;
+    curDay=null; weekAnchor=null; calYear=null; calMonth=null; calOpen=false;
     return loadAll().then(function(){ gotoTab('t-now'); });
   }).catch(function(e){ btn.disabled=false; msg.className='msg show err'; msg.textContent='没写成：'+e.message; });
 });
