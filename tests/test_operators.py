@@ -27,9 +27,17 @@ class TestEmbedding(unittest.TestCase):
         self.assertAlmostEqual(cosine([1, 0], [-1, 0]), -1.0)
 
     def test_empty_config_fails_closed(self):
-        client = EmbeddingClient(model="", provider="", url="", api_key="")
-        with self.assertRaises(EmbeddingUnavailableError) as ctx:
-            client.embed(["hello"])
+        # Isolate from the machine's env: on a configured server the
+        # embedding env file would otherwise make this client configured.
+        import embedding as emb
+        from unittest import mock
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("SELF_STATE_FEELING_EMBEDDING")}
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(emb, "ENV_FILE", "/nonexistent/radius.env"):
+            client = EmbeddingClient(model="", provider="", url="", api_key="")
+            with self.assertRaises(EmbeddingUnavailableError) as ctx:
+                client.embed(["hello"])
         self.assertIn("not configured", str(ctx.exception))
 
     def test_failed_call_fails_closed_no_lexical_fallback(self):
