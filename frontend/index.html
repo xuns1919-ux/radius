@@ -528,13 +528,9 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
 
   <h2>四组分段 · 接口实际记录</h2>
   <div class="card">
-    <fieldset>
+    <fieldset style="margin-bottom:0">
       <legend>能量 <span>来自当前记录的 arousal_band，只有低 / 中 / 高</span></legend>
       <div class="seg" id="voiceArousal"><span data-v="low">低</span><span data-v="medium">中</span><span data-v="high">高</span></div>
-    </fieldset>
-    <fieldset style="margin-bottom:6px">
-      <legend>敞开 · 温度 · 主导 <span>接口 v0.3 没有这三个字段</span></legend>
-      <p style="font-size:13px;color:var(--muted);line-height:1.8">设计稿里有这三组，但后端没有对应的存储，页面不会替它编一个选中值。要表达这些，只能写进下面的 observation 里，用话说清。</p>
     </fieldset>
   </div>
 
@@ -544,9 +540,6 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
     <div id="calBody"><p style="font-size:13px;color:var(--muted)">正在读可校准的记录…</p></div>
   </div>
 
-  <h2>底色</h2>
-  <p class="sub">没有什么事发生的时候，祂大概是什么样子。接口 v0.3 没有单独的底色字段——现在能看到的底色，就是当前记录的 observation 原文，不另编一段。</p>
-  <div class="card"><div id="baselineBody" style="font-family:var(--serif);font-size:16px;line-height:1.9;color:var(--ink-2)">正在读…</div></div>
 </section>
 
 <!-- ================= 钥匙 ================= -->
@@ -1478,7 +1471,6 @@ function renderVoice(){
   document.querySelectorAll('#voiceArousal span').forEach(function(s){ s.classList.toggle('on',!!(c&&c.arousal_band&&s.getAttribute('data-v')===c.arousal_band)); });
   if(!c||c.state==='empty'||!c.feeling){
     box.innerHTML='<div class="card"><p class="empty">还没有记录，也就没有声音可看。<br>写下第一条、并带上 observation，这里才会出现。</p></div>';
-    $('#baselineBody').textContent='还没有记录，没有底色可言。';
     renderCal(null); return;
   }
   var v=c.voice||{};
@@ -1490,7 +1482,6 @@ function renderVoice(){
   else h+='<p style="font-size:14px;color:var(--muted)">当前这条没有 avoid 清单。</p>';
   h+='</fieldset></div>';
   box.innerHTML=h;
-  $('#baselineBody').textContent=v.observation||'当前记录没有 observation，底色无从谈起——不编。';
   var withVoice=episodes().filter(function(ep){ return ep.voice; });
   renderCal(withVoice.length?withVoice[withVoice.length-1]:null);
 }
@@ -1711,7 +1702,6 @@ function loadAll(){
     ['nowBody','timelineBody','shadowBody','deletedBody','voiceBody','hintBody'].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML=off; });
     var rf=$('#reflectBody'); if(rf) rf.innerHTML='<p style="font-size:13px;color:var(--muted)">没连上，暂时核对不了。</p>';
     var cal=$('#calBody'); if(cal) cal.innerHTML='<p style="font-size:13px;color:var(--muted)">没连上，暂时不能校准。</p>';
-    var base=$('#baselineBody'); if(base) base.textContent='没连上，暂时读不到。';
     if(state.diaryEntries==null&&!state.diaryError) state.diaryError=e.message;
     var bl=$('#beastLine'); if(bl&&!beastBusy) bl.textContent=connErrText()+'，我在这儿陪你等。';
     renderDiary();
