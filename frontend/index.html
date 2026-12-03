@@ -171,11 +171,11 @@ textarea.ta:focus{outline:none;border-color:var(--beam)}
 .diary-summary strong{color:var(--ink-2)}
 .cal{margin:0 0 14px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-.cal-title{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.05em}
-.cal-title span{font-family:var(--sans);font-size:11.5px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-left:7px}
-.cal-head button{flex:none;width:34px;height:34px;min-height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
-.cal-head button svg{width:17px;height:17px}
-.cal-head button:active{transform:scale(.94)}
+.cal-title{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.05em;white-space:nowrap}
+.cal-title span{font-family:var(--sans);font-size:11.5px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-left:7px;white-space:nowrap}
+.cal-head button[data-cal]{flex:none;width:34px;height:34px;min-height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.cal-head button[data-cal] svg{width:17px;height:17px}
+.cal-head button[data-cal]:active{transform:scale(.94)}
 .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .cal-week span{text-align:center;font-size:11px;color:var(--muted);letter-spacing:.1em;padding:3px 0 5px}
 .cal-grid button{position:relative;border:0;background:transparent;border-radius:10px;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;line-height:1.25;color:var(--ink-2);cursor:pointer;padding:5px 0 4px}
@@ -196,8 +196,8 @@ textarea.ta:focus{outline:none;border-color:var(--beam)}
 .cal-entry-count{font-family:var(--sans);font-size:11.5px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-left:7px}
 .cal-entry-chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .2s ease}
 .cal-entry-chev.up{transform:rotate(180deg)}
-.cal-title-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;cursor:pointer;padding:6px 4px;min-height:36px;border-radius:10px;color:var(--ink)}
-.cal-title-btn .cal-entry-chev{width:16px;height:16px}
+.cal-title-btn{flex:1 1 auto;width:auto;height:auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;cursor:pointer;padding:6px 4px;min-height:36px;border-radius:10px;color:var(--ink);white-space:nowrap;overflow:hidden}
+.cal-title-btn .cal-entry-chev{width:16px;height:16px;flex:none}
 @media (prefers-reduced-motion: reduce){.cal-entry-chev{transition:none}.cal-entry:active{transform:none}}
 .diary-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
 .diary-pager button{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
