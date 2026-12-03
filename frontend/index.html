@@ -169,30 +169,40 @@ textarea.ta:focus{outline:none;border-color:var(--beam)}
 .diary-nav button:disabled{opacity:.4;cursor:not-allowed}
 .diary-summary{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.8}
 .diary-summary strong{color:var(--ink-2)}
-.diary-tl{margin:2px 0 6px}
-.diary-month{margin:0 0 22px}
-.diary-month:last-child{margin-bottom:2px}
-.diary-month-head{font-family:var(--serif);font-size:15px;color:var(--ink);letter-spacing:.04em;display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
-.diary-month-head span{font-family:var(--sans);font-size:12px;color:var(--muted);letter-spacing:.06em}
-.diary-dates{display:block}
-.diary-dates button{display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 2px;font-size:15px;color:var(--ink-2);min-height:44px;line-height:1.5;cursor:pointer}
-.diary-dates button:last-child{border-bottom:1px solid var(--line)}
-.diary-dates button[aria-pressed=true]{color:var(--ink);font-weight:600}
-.diary-dates button:active{color:var(--beam)}
-.diary-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 18px}
-.diary-pager button{flex:none;width:48px;height:48px;min-height:48px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
-.diary-pager button svg{width:22px;height:22px}
+.cal{margin:0 0 14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.cal-title{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.05em}
+.cal-title span{font-family:var(--sans);font-size:11.5px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-left:7px}
+.cal-head button{flex:none;width:34px;height:34px;min-height:34px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.cal-head button svg{width:17px;height:17px}
+.cal-head button:active{transform:scale(.94)}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-week span{text-align:center;font-size:11px;color:var(--muted);letter-spacing:.1em;padding:3px 0 5px}
+.cal-grid button{position:relative;border:0;background:transparent;border-radius:10px;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;line-height:1.25;color:var(--ink-2);cursor:pointer;padding:5px 0 4px}
+.cal-grid button .cal-dot{width:5px;height:5px;border-radius:50%;background:transparent;flex:none}
+.cal-grid button.has{font-weight:700;color:var(--ink)}
+.cal-grid button.has .cal-dot{background:var(--beam)}
+.cal-grid button.dim{color:var(--muted);opacity:.42}
+.cal-grid button.dim.has{font-weight:600}
+.cal-grid button.today{box-shadow:inset 0 0 0 1.5px var(--beam);color:var(--beam)}
+.cal-grid button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
+.cal-grid button[aria-pressed=true] .cal-dot{background:var(--beam)}
+.cal-grid button:active{color:var(--beam)}
+.cal-grid button[aria-pressed=true]:active{color:var(--paper)}
+.diary-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
+.diary-pager button{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.diary-pager button svg{width:18px;height:18px}
 .diary-pager button:disabled{opacity:.32;cursor:not-allowed}
 .diary-pager button:active:not(:disabled){transform:scale(.95)}
 .diary-pager-center{text-align:center;min-width:0}
-.diary-big-date{font-family:var(--serif);font-size:27px;font-weight:600;letter-spacing:.05em;line-height:1.3}
-.diary-big-sub{font-size:12.5px;color:var(--muted);letter-spacing:.14em;margin-top:4px}
-.diary-page{padding:28px 24px 20px}
+.diary-big-date{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.05em;line-height:1.3}
+.diary-big-sub{font-size:11.5px;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+.diary-page{padding:16px 18px 13px}
 .diary-page::before{display:none}
-.dp-body{font-family:var(--serif);font-size:18px;line-height:2.05;letter-spacing:.02em;color:var(--ink)}
+.dp-body{font-family:var(--serif);font-size:15.5px;line-height:1.8;letter-spacing:.02em;color:var(--ink)}
 .dp-body p{white-space:pre-wrap}
-.dp-body p + p{margin-top:1.15em}
-.diary-page .page-foot{margin-top:22px}
+.dp-body p + p{margin-top:.85em}
+.diary-page .page-foot{margin-top:12px}
 .margin-note{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--beam) 10%,var(--card));font-family:var(--serif);font-size:15px}
 .margin-note small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.14em;color:var(--beam);margin-bottom:2px}
 .note-form{display:flex;gap:8px;margin-top:12px}
@@ -491,7 +501,8 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
 <!-- ================= 日记 ================= -->
 <section id="p-diary" role="tabpanel" aria-labelledby="t-diary" hidden>
   <h1>日记</h1>
-  <p class="sub">一天一页。点左右箭头，翻到相邻的有日记的日子；想直接跳到某一天，用下面按月整理的列表。</p>
+  <p class="sub">一天一页。点月历里哪一天，就翻到那一天；有小点、字更重的日子写了日记。月历上面的箭头换月份，下面的小箭头翻到相邻的有日记的日子。</p>
+  <div id="diaryIndex"></div>
   <div class="diary-pager">
     <button type="button" id="dayPrev" aria-label="上一天有日记的日子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
     <div class="diary-pager-center">
@@ -507,7 +518,6 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
     <button class="btn" type="submit">留下</button>
   </form>
   <div class="msg" id="noteMsg" role="status"></div>
-  <div id="diaryIndex"></div>
   <h2>写下现在的感觉</h2>
   <div class="card">
     <p style="font-size:13px;color:var(--muted);margin-bottom:14px">调用 radius_commit。愉悦和能量只有三档，没有小数——接口本身就拒绝浮点数。说不清的字段就留空，不硬编。</p>
@@ -1323,6 +1333,7 @@ function renderTimeline(){
 /* diary: entries via radius_diary_read */
 var curDay=null;
 var weekAnchor=null;
+var calYear=null, calMonth=null;
 function pad2(n){ return (n<10?'0':'')+n; }
 function isoKeyOf(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
 function parseDiaryDate(v){
@@ -1421,40 +1432,56 @@ function renderDiary(){
     });
     $('#diaryPage').innerHTML='<div class="dp-body">'+paras.map(function(p){ return '<p>'+esc(p)+'</p>'; }).join('')+'</div><div class="page-foot">— '+esc(aiName())+'</div>';
   }
-  /* index: every returned date, grouped by month, newest first */
-  if(idxEl){
-    if(!dates.length){ idxEl.innerHTML=''; }
-    else {
-      var ih='<h2>跳到某一天 · 按月整理</h2><div class="diary-tl">';
-      var lastMonth='';
-      dates.forEach(function(dk){
-        var mk=dk.slice(0,7);
-        if(mk!==lastMonth){
-          if(lastMonth) ih+='</div></div>';
-          var mp=mk.split('-');
-          var cnt=entries.filter(function(en){ return en.date.slice(0,7)===mk; }).length;
-          var dayCnt=dates.filter(function(x){ return x.slice(0,7)===mk; }).length;
-          ih+='<div class="diary-month"><div class="diary-month-head">'+mp[0]+'年'+Number(mp[1])+'月<span>'+dayCnt+' 天 · '+cnt+' 条</span></div><div class="diary-dates">';
-          lastMonth=mk;
-        }
-        var dp=dk.split('-').map(Number);
-        var wd=WD[new Date(dp[0],dp[1]-1,dp[2]).getDay()];
-        var n=(byDate[dk]||[]).length;
-        ih+='<button type="button" data-day="'+esc(dk)+'" aria-pressed="'+(dk===curDay)+'" aria-label="'+dp[0]+'年'+dp[1]+'月'+dp[2]+'日 周'+wd+'">'+dp[2]+'日 周'+wd+' · '+n+'条</button>';
-      });
-      if(lastMonth) ih+='</div></div>';
-      ih+='</div>';
-      idxEl.innerHTML=ih;
-      idxEl.querySelectorAll('button[data-day]').forEach(function(b){
-        b.addEventListener('click',function(){
-          curDay=b.getAttribute('data-day');
-          renderDiary();
-          var pg=document.querySelector('.diary-pager');
-          if(pg) pg.scrollIntoView({behavior:'smooth',block:'start'});
-        });
-      });
-    }
+  /* calendar: one month in a 7-column grid, Monday first; days with a diary get a dot and heavier type */
+  if(idxEl) renderCalendar(idxEl,byDate,dates);
+}
+function renderCalendar(idxEl,byDate,dates){
+  if(calYear==null||calMonth==null){
+    var cp=curDay.split('-').map(Number);
+    calYear=cp[0]; calMonth=cp[1]-1;
   }
+  var WD='日一二三四五六';
+  var first=new Date(calYear,calMonth,1);
+  var offset=(first.getDay()+6)%7; /* Monday-first offset */
+  var dim=new Date(calYear,calMonth+1,0).getDate();
+  var prevDim=new Date(calYear,calMonth,0).getDate();
+  var cells=Math.ceil((offset+dim)/7)*7;
+  var monthCount=dates.filter(function(x){ return x.slice(0,7)===calYear+'-'+pad2(calMonth+1); }).length;
+  var todayKey=isoKeyOf(new Date());
+  var ih='<div class="cal"><div class="cal-head">'
+    +'<button type="button" data-cal="-1" aria-label="上个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>'
+    +'<div class="cal-title">'+calYear+'年'+(calMonth+1)+'月'+(monthCount?'<span>写了 '+monthCount+' 天</span>':'')+'</div>'
+    +'<button type="button" data-cal="1" aria-label="下个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>'
+    +'</div><div class="cal-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="cal-grid">';
+  for(var i=0;i<cells;i++){
+    var dnum=i-offset+1, cy=calYear, cm=calMonth, dimmed=false;
+    if(dnum<1){ dnum=prevDim+dnum; var pd=new Date(calYear,calMonth-1,1); cy=pd.getFullYear(); cm=pd.getMonth(); dimmed=true; }
+    else if(dnum>dim){ dnum=dnum-dim; var nd=new Date(calYear,calMonth+1,1); cy=nd.getFullYear(); cm=nd.getMonth(); dimmed=true; }
+    var dk=cy+'-'+pad2(cm+1)+'-'+pad2(dnum);
+    var has=!!byDate[dk];
+    var wd=WD[new Date(cy,cm,dnum).getDay()];
+    var cls=(has?' has':'')+(dimmed?' dim':'')+(dk===todayKey?' today':'');
+    ih+='<button type="button" class="'+cls.trim()+'" data-cday="'+dk+'" aria-pressed="'+(dk===curDay)+'" aria-label="'+cy+'年'+(cm+1)+'月'+dnum+'日 周'+wd+(has?'，有日记':'')+'">'+dnum+'<span class="cal-dot" aria-hidden="true"></span></button>';
+  }
+  ih+='</div></div>';
+  idxEl.innerHTML=ih;
+  idxEl.querySelectorAll('button[data-cal]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var nd=new Date(calYear,calMonth+Number(b.getAttribute('data-cal')),1);
+      calYear=nd.getFullYear(); calMonth=nd.getMonth();
+      renderDiary();
+    });
+  });
+  idxEl.querySelectorAll('button[data-cday]').forEach(function(b){
+    b.addEventListener('click',function(){
+      curDay=b.getAttribute('data-cday');
+      var cp=curDay.split('-').map(Number);
+      calYear=cp[0]; calMonth=cp[1]-1;
+      renderDiary();
+      var pg=document.querySelector('.diary-pager');
+      if(pg) pg.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
 }
 function flipDay(delta){
   var ds=Object.keys(diaryByDate()).sort().reverse();
@@ -1463,6 +1490,8 @@ function flipDay(delta){
   var j=i+delta;
   if(j<0||j>=ds.length) return;
   curDay=ds[j];
+  var cp=curDay.split('-').map(Number);
+  calYear=cp[0]; calMonth=cp[1]-1;
   renderDiary();
   var pg=document.querySelector('.diary-pager');
   if(pg) pg.scrollIntoView({behavior:'smooth',block:'start'});
@@ -1575,7 +1604,7 @@ $('#commitForm').addEventListener('submit',function(ev){
     $('#commitForm').reset();
     getPleasure.reset(); getArousal.reset(); getOpenness.reset(); getTemperature.reset(); getDominance.reset();
     document.querySelectorAll('#segPleasure button,#segArousal button,#segOpenness button,#segTemperature button,#segDominance button').forEach(function(x){x.classList.remove('on');});
-    curDay=null; weekAnchor=null;
+    curDay=null; weekAnchor=null; calYear=null; calMonth=null;
     return loadAll().then(function(){ gotoTab('t-now'); });
   }).catch(function(e){ btn.disabled=false; msg.className='msg show err'; msg.textContent='没写成：'+e.message; });
 });
