@@ -2,7 +2,7 @@
 
 **情绪是光，只有这一刻。**
 
-[![CI](https://github.com/<your-github-username>/radius/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-github-username>/radius/actions/workflows/ci.yml)
+[![CI](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml/badge.svg)](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3.12.0/)
 [![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue.svg)](VERSION)
@@ -32,7 +32,7 @@
 **1. 克隆，跑测试**
 
 ```bash
-git clone https://github.com/<your-github-username>/radius.git
+git clone https://github.com/xuns1919-ux/radius.git
 cd radius
 python3 -m unittest discover -s tests   # 全部测试（含 18 项验收），先跑通再部署
 ```
