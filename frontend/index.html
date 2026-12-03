@@ -169,12 +169,20 @@ textarea.ta:focus{outline:none;border-color:var(--beam)}
 .diary-nav button:disabled{opacity:.4;cursor:not-allowed}
 .diary-summary{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.8}
 .diary-summary strong{color:var(--ink-2)}
-.diary-month{margin:20px 0 6px}
-.diary-month-head{font-size:12px;color:var(--muted);letter-spacing:.12em;display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.diary-month-head::after{content:"";flex:1;height:1px;background:var(--line)}
-.diary-dates{display:flex;flex-wrap:wrap;gap:6px}
-.diary-dates button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--ink-2);min-height:36px}
-.diary-dates button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.diary-tl{position:relative;margin:2px 0 6px;padding-left:24px}
+.diary-tl::before{content:"";position:absolute;left:6px;top:12px;bottom:12px;width:1px;background:var(--line-2)}
+.diary-month{position:relative;margin:0 0 18px}
+.diary-month:last-child{margin-bottom:2px}
+.diary-month-head{position:relative;font-family:var(--serif);font-size:15px;color:var(--ink);letter-spacing:.04em;display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.diary-month-head::before{content:"";position:absolute;left:-24px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--card);border:2px solid var(--beam)}
+.diary-month-head span{font-family:var(--sans);font-size:12px;color:var(--muted);letter-spacing:.06em}
+.diary-dates{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media (min-width:560px){.diary-dates{grid-template-columns:repeat(6,1fr)}}
+.diary-dates button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 2px 7px;font-size:13px;color:var(--ink-2);min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.35}
+.diary-dates button b{font-family:var(--serif);font-size:14px;font-weight:600;color:var(--ink)}
+.diary-dates button span{font-size:11px;color:var(--muted)}
+.diary-dates button[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.diary-dates button[aria-pressed=true] b,.diary-dates button[aria-pressed=true] span{color:var(--paper)}
 .margin-note{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--beam) 10%,var(--card));font-family:var(--serif);font-size:15px}
 .margin-note small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.14em;color:var(--beam);margin-bottom:2px}
 .note-form{display:flex;gap:8px;margin-top:12px}
@@ -480,6 +488,7 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
     <span class="dc-spark">✦</span>
   </div>
   <div class="diary-summary" id="diarySummary"><span class="spin"></span>正在读日记…</div>
+  <div id="diaryIndex"></div>
   <div class="diary-nav">
     <button type="button" id="weekPrev">‹ 上一周</button>
     <span class="m-label" id="weekLabel"></span>
@@ -487,7 +496,6 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
   </div>
   <div class="week" id="week" role="group" aria-label="选择日期"></div>
   <article class="page" id="diaryPage" aria-live="polite"><p class="empty">正在读…</p></article>
-  <div id="diaryIndex"></div>
   <form class="note-form" id="note-form">
     <label for="note-in" class="sr-only">在页边留一句</label>
     <input id="note-in" maxlength="120" placeholder="在页边留一句…" autocomplete="off">
@@ -1440,21 +1448,25 @@ function renderDiary(){
   if(idxEl){
     if(!dates.length){ idxEl.innerHTML=''; }
     else {
-      var ih='<h2>全部日记 · 按日期倒序</h2>';
+      var ih='<h2>日期时间线 · 按月整理</h2><div class="diary-tl">';
       var lastMonth='';
       dates.forEach(function(dk){
         var mk=dk.slice(0,7);
         if(mk!==lastMonth){
-          if(lastMonth) ih+='</div>';
+          if(lastMonth) ih+='</div></div>';
           var mp=mk.split('-');
           var cnt=entries.filter(function(en){ return en.date.slice(0,7)===mk; }).length;
-          ih+='<div class="diary-month"><div class="diary-month-head">'+mp[0]+'年'+Number(mp[1])+'月 · '+cnt+' 条</div><div class="diary-dates">';
+          var dayCnt=dates.filter(function(x){ return x.slice(0,7)===mk; }).length;
+          ih+='<div class="diary-month"><div class="diary-month-head">'+mp[0]+'年'+Number(mp[1])+'月<span>'+dayCnt+' 天 · '+cnt+' 条</span></div><div class="diary-dates">';
           lastMonth=mk;
         }
         var dp=dk.split('-').map(Number);
-        ih+='<button type="button" data-day="'+esc(dk)+'" aria-pressed="'+(dk===curDay)+'">'+dp[1]+'月'+dp[2]+'日</button>';
+        var wd=WD[new Date(dp[0],dp[1]-1,dp[2]).getDay()];
+        var n=(byDate[dk]||[]).length;
+        ih+='<button type="button" data-day="'+esc(dk)+'" aria-pressed="'+(dk===curDay)+'" aria-label="'+dp[0]+'年'+dp[1]+'月'+dp[2]+'日 周'+wd+'"><b>'+dp[2]+'日</b><span>周'+wd+(n>1?' · '+n+'条':'')+'</span></button>';
       });
       if(lastMonth) ih+='</div></div>';
+      ih+='</div>';
       idxEl.innerHTML=ih;
       idxEl.querySelectorAll('button[data-day]').forEach(function(b){
         b.addEventListener('click',function(){
