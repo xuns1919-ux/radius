@@ -394,6 +394,9 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
   <button class="btn ghost small" type="button" id="connRetry">重新读一次</button>
 </div>
 
+<!-- 受限模式说明：用机的钥匙进来时明说 -->
+<div class="note" id="limitedNote" hidden style="margin:14px 0 0">你现在用的是机的钥匙，能看此刻、时间线、日记和声音，影子期审阅、已删和导出这几块要主钥匙才能看。</div>
+
 <!-- ================= 此刻 ================= -->
 <section id="p-now" role="tabpanel" aria-labelledby="t-now">
   <div class="orbit">
@@ -704,7 +707,7 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
 (function(){
 "use strict";
 var rpcId=0;
-var state={current:null, exportData:null, shadow:null, diaryRaw:null, diaryEntries:null, diaryError:null};
+var state={current:null, exportData:null, shadow:null, diaryRaw:null, diaryEntries:null, diaryError:null, limited:false, exportError:null, shadowError:null};
 var $=function(s){return document.querySelector(s);};
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 /* 名字与 Token：都存在这个浏览器里，名字由装实例的人在钥匙页填 */
@@ -744,6 +747,12 @@ function saveToken(v){
   syncKeyTokenUI();
   toast(getToken()?'Token 存好了，正在重新读…':'Token 清掉了');
   loadAll();
+}
+/* 受限模式：用机的钥匙进来时记下来，页面顶部明说，刷新后也记得 */
+function setLimited(on){
+  state.limited=!!on;
+  storeSet('radius_limited',on?'1':'');
+  var n=$('#limitedNote'); if(n) n.hidden=!on;
 }
 function syncEndpointUI(){
   var ep=getEndpoint();
@@ -1100,17 +1109,18 @@ function verifyLogin(){
         if(j&&j.error){ fail('Token 不对：接口没有认这个 Token。'+(j.error.message?' '+j.error.message:'')); return; }
         var res=j&&j.result;
         if(res&&res.isError){ fail('Token 不对：接口没有认这个 Token。'); return; }
-        /* radius_get 主钥匙和机的钥匙都能过，再探一次只有主钥匙能调的工具，确认不是机的钥匙 */
+        /* radius_get 两把钥匙都能过，再探一次只有主钥匙能调的工具来分角色：探通是主钥匙，forbidden 是机的钥匙（也让进，记受限模式），其他错不误判、照常进 */
         function isForbidden(code,text){
           if(String(code)==='-32003') return true;
           if(!text) return false;
           var t=String(text).toLowerCase();
           return t.indexOf('instance-owner-only')!==-1||t.indexOf('forbidden')!==-1;
         }
-        function succeed(){
-          /* 验对了才存 */
+        function succeed(limited){
+          /* 验对了才存；机的钥匙也存、也进，只是记下受限模式 */
           if(needEp) storeSet('radius_endpoint',ep);
           storeSet('radius_token',tok);
+          setLimited(!!limited);
           syncEndpointUI(); syncKeyTokenUI(); hideAuthBar();
           hideLoginGate();
           toast('验证通过，进来了');
@@ -1123,21 +1133,21 @@ function verifyLogin(){
               var j2=null;
               try{ j2=txt?JSON.parse(txt):null; }catch(e){ j2=null; }
               if(j2&&j2.error){
-                if(isForbidden(j2.error.code,j2.error.message||txt)){ fail('你贴的是机的钥匙，登录请用主钥匙，机的钥匙贴到钥匙页里那格。'); return; }
-                succeed(); return;
+                if(isForbidden(j2.error.code,j2.error.message||txt)){ succeed(true); return; }
+                succeed(false); return;
               }
               var res2=j2&&j2.result;
               if(res2&&res2.isError){
                 var ctext='';
                 if(res2.content&&res2.content.length){ ctext=res2.content.map(function(c){ return c.text||''; }).join('\n'); }
-                if(isForbidden(null,ctext||txt)||String(ctext).indexOf('-32003')!==-1){ fail('你贴的是机的钥匙，登录请用主钥匙，机的钥匙贴到钥匙页里那格。'); return; }
-                succeed(); return;
+                if(isForbidden(null,ctext||txt)||String(ctext).indexOf('-32003')!==-1){ succeed(true); return; }
+                succeed(false); return;
               }
-              if(!j2&&txt&&isForbidden(null,txt)){ fail('你贴的是机的钥匙，登录请用主钥匙，机的钥匙贴到钥匙页里那格。'); return; }
-              succeed();
-            },function(){ succeed(); });
+              if(!j2&&txt&&isForbidden(null,txt)){ succeed(true); return; }
+              succeed(false);
+            },function(){ succeed(false); });
           })
-          .catch(function(){ succeed(); });
+          .catch(function(){ succeed(false); });
       });
     })
     .catch(function(e){
@@ -1580,6 +1590,7 @@ $('#recallForm').addEventListener('submit',function(ev){
 /* shadow + deleted */
 function renderShadow(){
   var box=$('#shadowBody');
+  if(state.shadowError){ box.innerHTML='<p style="font-size:13px;color:var(--muted)">这块要主钥匙才能看。</p>'; return; }
   var s=state.shadow&&state.shadow.summary?state.shadow.summary:null;
   var log=(state.exportData&&state.exportData.shadow_log)||[];
   if(!s){ box.innerHTML='<p style="font-size:13px;color:var(--muted)">影子期状态暂时读不到。</p>'; return; }
@@ -1614,10 +1625,16 @@ function shadowJudge(action,sid){
   }).catch(function(e){ msg.className='msg show err'; msg.textContent='没提交成：'+e.message; });
 }
 function loadShadowOnly(){
-  return Promise.all([callTool('radius_shadow_review',{action:'summary'}),callTool('radius_export',{include_deleted:true})]).then(function(rs){ state.shadow=rs[0]; state.exportData=rs[1]; renderShadow(); renderDeleted(); drawPast(); }).catch(function(){});
+  return Promise.all([softOwnerCall(callTool('radius_shadow_review',{action:'summary'})),softOwnerCall(callTool('radius_export',{include_deleted:true}))]).then(function(rs){
+    if(rs[0].ok){ state.shadow=rs[0].v; state.shadowError=null; } else state.shadowError=rs[0].e;
+    if(rs[1].ok){ state.exportData=rs[1].v; state.exportError=null; } else state.exportError=rs[1].e;
+    setLimited(!!state.shadowError||!!state.exportError);
+    renderShadow(); renderDeleted(); drawPast();
+  }).catch(function(){});
 }
 function renderDeleted(){
   var box=$('#deletedBody');
+  if(state.exportError){ box.innerHTML='<p style="font-size:13px;color:var(--muted)">这块要主钥匙才能看。</p>'; return; }
   var dels=(state.exportData&&state.exportData.deleted_episodes)||[];
   if(!dels.length){ box.innerHTML='<p style="font-size:13px;color:var(--muted)">没有已隐藏的记录。</p>'; return; }
   box.innerHTML=dels.map(function(ep){
@@ -1662,17 +1679,27 @@ function showConnBanner(e){
   b.hidden=false;
 }
 function hideConnBanner(){ var b=$('#connBanner'); if(b) b.hidden=true; }
+/* export 和 shadow_review 是只有主钥匙能调的两调：它们失败只倒这两块，不连累整页；但 401 是 Token 本身不对，仍按整页没连上处理 */
+function softOwnerCall(p){
+  return p.then(function(v){ return {ok:true,v:v}; },function(e){
+    if(e&&e.status===401) throw e;
+    return {ok:false,e:e};
+  });
+}
 function loadAll(){
   hideConnBanner();
   setConn('','正在找'+aiName()+'…');
   return Promise.all([
     callTool('radius_get',{}),
-    callTool('radius_export',{include_deleted:true}),
+    softOwnerCall(callTool('radius_export',{include_deleted:true})),
     callTool('radius_weak_hint',{}),
-    callTool('radius_shadow_review',{action:'summary'}),
+    softOwnerCall(callTool('radius_shadow_review',{action:'summary'})),
     loadDiary()
   ]).then(function(rs){
-    state.current=rs[0]; state.exportData=rs[1]; state.shadow=rs[3];
+    state.current=rs[0];
+    state.exportData=rs[1].ok?rs[1].v:null; state.exportError=rs[1].ok?null:rs[1].e;
+    state.shadow=rs[3].ok?rs[3].v:null; state.shadowError=rs[3].ok?null:rs[3].e;
+    setLimited(!rs[1].ok||!rs[3].ok);
     hideAuthBar(); hideConnBanner();
     setConn('ok',connOkText());
     drawPast(); renderNow(); renderHint(rs[2]); renderTimeline(); renderDiary(); renderVoice(); renderShadow(); renderDeleted();
@@ -1750,6 +1777,7 @@ function saveAiKey(v){
   var logoutBtn=$('#logoutBtn');
   if(logoutBtn) logoutBtn.addEventListener('click',function(){
     storeSet('radius_token','');
+    setLimited(false);
     hideAuthBar();
     syncKeyTokenUI();
     var ki=$('#keyToken'); if(ki) ki.value='';
@@ -1766,6 +1794,7 @@ function saveAiKey(v){
   if(aiKeyInp) aiKeyInp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveAiKey(aiKeyInp.value); } });
   syncAiKeyUI();
   syncKeyTokenUI();
+  var ln=$('#limitedNote'); if(ln) ln.hidden=storeGet('radius_limited')!=='1';
 })();
 /* 有存好的 Token 才直接读；没有就等动画播完后登录卡验过再读 */
 if(getToken()){ loadAll(); } else {
