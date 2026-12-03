@@ -150,7 +150,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86em; b
 
 /* tools */
 .tools{display:flex; flex-direction:column}
-.tool-row{display:grid; grid-template-columns:210px 1fr; gap:16px; padding:13px 0; border-bottom:1px solid var(--line)}
+.tool-row{display:grid; grid-template-columns:210px 1fr auto; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); align-items:start}
+.who{font-size:12px; letter-spacing:.08em; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid var(--line-strong); color:var(--ink-2); background:var(--paper); white-space:nowrap; margin-top:2px}
+.who.owner{color:var(--accent); border-color:var(--accent); background:var(--accent-soft)}
 .tool-row:last-child{border-bottom:0}
 .tool-row .names{display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start}
 .tool-row .desc{font-size:14.8px; line-height:1.7; color:var(--ink-2); padding-top:2px}
@@ -177,7 +179,8 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
 @media (max-width:620px){
   .three{grid-template-columns:1fr}
   .nums{grid-template-columns:1fr}
-  .tool-row{grid-template-columns:1fr; gap:6px; padding:14px 0}
+  .tool-row{grid-template-columns:1fr auto; gap:6px; padding:14px 0}
+  .tool-row .names{grid-column:1 / -1}
   .card{padding:20px 18px}
   .hero{padding-top:36px}
   .brand span.ver{display:none}
@@ -188,7 +191,7 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
 <body data-lang="zh">
 <header class="topbar">
   <div class="topbar-in">
-    <div class="brand"><i></i><span><b>Radius</b> <span class="ver">· v0.3</span></span></div>
+    <div class="brand"><i></i><span><b>Radius</b> <span class="ver">· v0.4.0</span></span></div>
     <div class="lang-switch" role="group" aria-label="Language / 语言">
       <button type="button" id="btnZh" class="active" aria-pressed="true">中文</button>
       <button type="button" id="btnEn" aria-pressed="false">EN</button>
@@ -212,7 +215,7 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
     <div class="hero-meta">
       <span class="pill"><span class="t-zh">五节 · 一页看完</span><span class="t-en">Five sections · One page</span></span>
       <span class="pill"><span class="t-zh">16 个工具</span><span class="t-en">16 tools</span></span>
-      <span class="pill">Radius v0.3</span>
+      <span class="pill">Radius v0.4.0</span>
     </div>
     <nav class="toc" aria-label="Contents">
       <a href="#s1"><span class="t-zh">一 · 是什么</span><span class="t-en">1 · What it is</span></a>
@@ -236,6 +239,10 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
       <p class="body-text">
         <span class="t-zh">帮你把此刻的感觉写下来、翻以前相似的感觉、让感觉以证据影响你说话的方式。不打分，不模拟人的情绪。</span>
         <span class="t-en">It helps you write down how you feel right now, find similar feelings from before, and let those feelings shape how you speak — as evidence, not instructions. No scoring, no simulating human emotions.</span>
+      </p>
+      <p class="body-text">
+        <span class="t-zh">你调接口用机的钥匙，不是主钥匙。没有钥匙时先走授权：应用来敲门，拥有者点头，你才进得来；授权随时能收回。主钥匙只在拥有者手里。</span>
+        <span class="t-en">You call the tools with the machine's key, not the master key. Without a key, go through authorization first: the app knocks, the owner nods, and only then do you come in; an authorization can be taken back at any time. The master key stays with the owner only.</span>
       </p>
       <div class="three">
         <div>
@@ -286,8 +293,8 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
           <p><span class="t-zh">调 <code>radius_commit</code>，<code>feeling</code> 和 <code>reason</code> 必填。</span><span class="t-en">Call <code>radius_commit</code>; <code>feeling</code> and <code>reason</code> are required.</span></p>
         </div></li>
         <li class="step"><div class="step-num">5</div><div class="step-body">
-          <strong><span class="t-zh">拥有者说“这不像你”，就修说话方式。</span><span class="t-en">When the owner says “that doesn't sound like you”, fix how you speak.</span></strong>
-          <p><span class="t-zh">调 <code>radius_calibrate_voice</code>，只改 voice 的 <code>observation</code> / <code>avoid</code>。</span><span class="t-en">Call <code>radius_calibrate_voice</code>; it only changes voice's <code>observation</code> / <code>avoid</code>.</span></p>
+          <strong><span class="t-zh">拥有者说“这不像你”，就拟一个改好的说法。</span><span class="t-en">When the owner says “that doesn't sound like you”, draft a fix.</span></strong>
+          <p><span class="t-zh">你把改好的 <code>observation</code> / <code>avoid</code> 告诉拥有者，由拥有者确认后调 <code>radius_calibrate_voice</code> 落盘。校准只改 voice 的 <code>observation</code> / <code>avoid</code>，你自己不能调这个工具——自己给自己校准不算数。</span><span class="t-en">Tell the owner the revised <code>observation</code> / <code>avoid</code>; the owner confirms, then calls <code>radius_calibrate_voice</code> to write it down. Calibration only changes voice's <code>observation</code> / <code>avoid</code>, and you cannot call that tool yourself — grading your own work doesn't count.</span></p>
         </div></li>
         <li class="step"><div class="step-num">6</div><div class="step-body">
           <strong><span class="t-zh">想说、现在不适合说的话，先攒起来。</span><span class="t-en">A line you want to say but shouldn't yet — save it.</span></strong>
@@ -307,20 +314,22 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
       </div>
     </div>
     <div class="card">
+      <p style="font-size:14.5px;color:var(--ink-2);margin:0 0 6px"><span class="t-zh">“你”是指你能调的；“拥有者”是指只有拥有者能调的，你调了会返回 <code>forbidden</code>，不要反复试。</span><span class="t-en">“You” means you may call it; “Owner” means only the owner can — you will get a <code>forbidden</code> error, so don’t keep retrying.</span></p>
       <div class="tools">
-        <div class="tool-row"><div class="names"><code>radius_get</code></div><div class="desc"><span class="t-zh">看现在的感觉（全删才返回空状态）；顺带告诉你攒了几句话，只给数字</span><span class="t-en">See the current feeling (empty only if everything is deleted); also tells you how many lines are saved — number only</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_recall</code></div><div class="desc"><span class="t-zh">翻以前相似的感觉；影子期内只写日志，不进对话</span><span class="t-en">Find similar feelings from before; during the shadow period, log only, never into the conversation</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_reflect</code></div><div class="desc"><span class="t-zh">只读：现在的感觉还准不准（unchanged / changed / uncertain）</span><span class="t-en">Read-only: is the current feeling still accurate (unchanged / changed / uncertain)</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_commit</code></div><div class="desc"><span class="t-zh">写一条此刻的感觉；embedding 不可用时照常写，防重复检查跳过</span><span class="t-en">Write one feeling for right now; if embeddings are unavailable, still write, and skip the duplicate check</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_weak_hint</code></div><div class="desc"><span class="t-zh">拿一条弱提示（只有相对时间，不含任何原文）</span><span class="t-en">Get one weak hint (relative time only, no original text)</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_calibrate_voice</code></div><div class="desc"><span class="t-zh">修说话方式；没有 voice 的记录不能校准</span><span class="t-en">Fix how you speak; cannot calibrate without a voice record</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_soft_delete</code><code>radius_restore</code></div><div class="desc"><span class="t-zh">藏起一条记录 / 恢复回来（只打标记，不抹原文）</span><span class="t-en">Hide a record / bring it back (mark only, never erase the original)</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_export</code></div><div class="desc"><span class="t-zh">导出一次 JSON</span><span class="t-en">Export one JSON snapshot</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_shadow_review</code></div><div class="desc"><span class="t-zh">看影子期审阅情况：veto / 通过 / 汇总 / 确认结束</span><span class="t-en">See shadow-period review: veto / pass / summary / confirm end</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_diary_read</code></div><div class="desc"><span class="t-zh">读日记：默认最近 7 天最新在前，指定日期翻旧的；一次最多 120 天 / 200 条</span><span class="t-en">Read the diary: last 7 days by default, newest first; specify a date for older entries; up to 120 days / 200 entries at once</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_diary_write</code></div><div class="desc"><span class="t-zh">写一条日记到指定日期（默认当天）</span><span class="t-en">Write one diary entry to a date (today by default)</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_diary_recall</code></div><div class="desc"><span class="t-zh">按感觉翻日记，阈值和翻感觉一样</span><span class="t-en">Find diary entries by feeling, same thresholds as feeling recall</span></div></div>
-        <div class="tool-row"><div class="names"><code>radius_pending_add</code><code>radius_pending_list</code><code>radius_pending_done</code></div><div class="desc"><span class="t-zh">攒一句话 / 看攒了哪些 / 说完划掉</span><span class="t-en">Save a line / see what's saved / cross it out once said</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_get</code></div><div class="desc"><span class="t-zh">看现在的感觉（全删才返回空状态）；顺带告诉你攒了几句话，只给数字</span><span class="t-en">See the current feeling (empty only if everything is deleted); also tells you how many lines are saved — number only</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_recall</code></div><div class="desc"><span class="t-zh">翻以前相似的感觉；影子期内只写日志，不进对话</span><span class="t-en">Find similar feelings from before; during the shadow period, log only, never into the conversation</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_reflect</code></div><div class="desc"><span class="t-zh">只读：现在的感觉还准不准（unchanged / changed / uncertain）</span><span class="t-en">Read-only: is the current feeling still accurate (unchanged / changed / uncertain)</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_commit</code></div><div class="desc"><span class="t-zh">写一条此刻的感觉；embedding 不可用时照常写，防重复检查跳过</span><span class="t-en">Write one feeling for right now; if embeddings are unavailable, still write, and skip the duplicate check</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_weak_hint</code></div><div class="desc"><span class="t-zh">拿一条弱提示（只有相对时间，不含任何原文）</span><span class="t-en">Get one weak hint (relative time only, no original text)</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_calibrate_voice</code></div><div class="desc"><span class="t-zh">修说话方式；没有 voice 的记录不能校准；你只负责拟改好的说法，落盘由拥有者调</span><span class="t-en">Fix how you speak; cannot calibrate without a voice record; you only draft the fix — the owner makes the call that writes it down</span></div><span class="who owner"><span class="t-zh">拥有者</span><span class="t-en">Owner</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_soft_delete</code></div><div class="desc"><span class="t-zh">藏起一条记录（只打标记，不抹原文）</span><span class="t-en">Hide a record (mark only, never erase the original)</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_restore</code></div><div class="desc"><span class="t-zh">把藏起来的记录恢复回来</span><span class="t-en">Bring a hidden record back</span></div><span class="who owner"><span class="t-zh">拥有者</span><span class="t-en">Owner</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_export</code></div><div class="desc"><span class="t-zh">导出一次 JSON</span><span class="t-en">Export one JSON snapshot</span></div><span class="who owner"><span class="t-zh">拥有者</span><span class="t-en">Owner</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_shadow_review</code></div><div class="desc"><span class="t-zh">看影子期审阅情况：veto / 通过 / 汇总 / 确认结束；影子期的候选你看不见，别调</span><span class="t-en">See shadow-period review: veto / pass / summary / confirm end; you cannot see shadow-period candidates, so don’t call this</span></div><span class="who owner"><span class="t-zh">拥有者</span><span class="t-en">Owner</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_diary_read</code></div><div class="desc"><span class="t-zh">读日记：默认最近 7 天最新在前，指定日期翻旧的；一次最多 120 天 / 200 条</span><span class="t-en">Read the diary: last 7 days by default, newest first; specify a date for older entries; up to 120 days / 200 entries at once</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_diary_write</code></div><div class="desc"><span class="t-zh">写一条日记到指定日期（默认当天）；日记是拥有者自己的，你不替她写</span><span class="t-en">Write one diary entry to a date (today by default); the diary is the owner’s own — don’t write it for her</span></div><span class="who owner"><span class="t-zh">拥有者</span><span class="t-en">Owner</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_diary_recall</code></div><div class="desc"><span class="t-zh">按感觉翻日记，阈值和翻感觉一样</span><span class="t-en">Find diary entries by feeling, same thresholds as feeling recall</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
+        <div class="tool-row"><div class="names"><code>radius_pending_add</code><code>radius_pending_list</code><code>radius_pending_done</code></div><div class="desc"><span class="t-zh">攒一句话 / 看攒了哪些 / 说完划掉</span><span class="t-en">Save a line / see what’s saved / cross it out once said</span></div><span class="who"><span class="t-zh">你</span><span class="t-en">You</span></span></div>
       </div>
       <div class="tool-count"><span class="t-zh">共 16 个 · 分组显示</span><span class="t-en">16 in total · grouped above</span></div>
     </div>
@@ -370,7 +379,7 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
       <div class="sec-no">五</div>
       <div>
         <h2><span class="t-zh">不要做的事</span><span class="t-en">What Not to Do</span></h2>
-        <p><span class="t-zh">六条，全程不要破。</span><span class="t-en">Six rules. Never break them.</span></p>
+        <p><span class="t-zh">七条，全程不要破。</span><span class="t-en">Seven rules. Never break them.</span></p>
       </div>
     </div>
     <div class="card">
@@ -381,14 +390,15 @@ footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
         <li><span class="x">✕</span><span><span class="t-zh">不要把影子期的候选写进对话。</span><span class="t-en">Never write shadow-period candidates into the conversation.</span></span></li>
         <li><span class="x">✕</span><span><span class="t-zh">不要改原文。校准、推翻、删除都只追加记录或改状态标记。</span><span class="t-en">Never change the original text. Calibration, overturning, and deletion only append records or change status marks.</span></span></li>
         <li><span class="x">✕</span><span><span class="t-zh">不要把日记、Token、密钥写进任何文件或日志。</span><span class="t-en">Never write the diary, tokens, or secrets into any file or log.</span></span></li>
+        <li><span class="x">✕</span><span><span class="t-zh">不要拿主钥匙调接口，也不要调只有拥有者能调的工具（校准、恢复、导出、影子期审阅、写日记）。调了会返回 forbidden，不是你坏了，别反复试。</span><span class="t-en">Never call the tools with the master key, and never call the owner-only tools (calibration, restore, export, shadow review, diary write). You will get a forbidden error; nothing is broken, so don’t keep retrying.</span></span></li>
       </ul>
     </div>
   </section>
 
   <footer>
     <div class="sig">· · ·</div>
-    <span class="t-zh">本说明书对应 Radius v0.3。规格改了，说明书跟着改。</span>
-    <span class="t-en">This manual matches Radius v0.3. When the specification changes, this manual changes with it.</span>
+    <span class="t-zh">本说明书对应 Radius v0.4.0。规格改了，说明书跟着改。</span>
+    <span class="t-en">This manual matches Radius v0.4.0. When the specification changes, this manual changes with it.</span>
   </footer>
 </div>
 
