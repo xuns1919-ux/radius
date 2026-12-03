@@ -189,3 +189,25 @@ Bearer）；`test_acc18_operators_pinned` 改为断言默认 model /
 provider 为空。全量测试 175 个，全过（`Ran 175 tests / OK`）。
 上面写的 13 工具 / 131 测试、16 工具 / 173 测试是写当时记录的
 数字，留作记录。
+
+## 更新（2026-12-03）：0.4.0 两把钥匙分开 + OAuth 授权
+
+新增功能、向后兼容；18 项验收保持通过。
+
+- 钥匙分开：`src/auth.py`（权限矩阵与 scope 映射）、`src/mcp_server.py`
+  （按钥匙定角色、tools/list 按角色过滤、拥有者专属工具返回
+  `-32003 forbidden`）、`src/http_server.py`（同时接受主钥匙和机的钥
+  匙）。主钥匙下 tools/list 仍是 16 个工具；机的钥匙下是 11 个。
+- OAuth 后端：`src/oauth.py` + `src/http_server.py` 的 `/oauth/*`
+  七个端点（authorize / requests / approve / deny / token /
+  grants / revoke），只用标准库；PKCE 只认 S256；授权码一次性、10 分
+  钟有效；访问令牌只存 SHA-256 哈希；撤销后立刻失效。`config.json`
+  新增 `auth` 一节（请求与授权码有效期，各 600 秒）。
+- `机的说明书.md` 改到 v0.4.0（校准改成机拟稿、拥有者执行；工具表加
+  谁能调一列）。`机的说明书.html` 这次没重建，之后从新版 .md 重新
+  生成一次。
+- 测试：`Ran 204 tests / OK`（175 原有 + 29 新增：`tests/test_permissions.py`
+  9 个、`tests/test_oauth.py` 17 个、`tests/test_auth.py` 补 3 个）。
+  覆盖：每个工具 × 两种角色、tools/list 过滤、删除人按钥匙记、scope
+  限制、OAuth 全流程、PKCE 对不上、授权码过期、授权码重用、撤销后
+  失效、未知 scope、非拥有者批准、拒绝流程、令牌原文不落盘。

@@ -56,7 +56,7 @@ class TestMcpHandshake(unittest.TestCase):
                                    "method": "initialize", "params": {}})
         self.assertEqual(resp["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(resp["result"]["serverInfo"]["name"], "radius")
-        self.assertEqual(resp["result"]["serverInfo"]["version"], "0.3")
+        self.assertEqual(resp["result"]["serverInfo"]["version"], "0.4")
 
     def test_notifications_initialized_returns_none(self):
         self.assertIsNone(self.server.handle(

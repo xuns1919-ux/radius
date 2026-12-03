@@ -1,1 +1,36 @@
-{"commit": {"min_interval_minutes": 10, "recent_window_count": 3}, "decay": {"half_life_days": 14, "inactive_threshold": 0.15}, "embedding": {"model": "", "provider": ""}, "shadow": {"auto_pass_hours": 48, "duration_days": 14, "max_recalls": 30, "review_top_n": 1}, "similarity": {"congruence_span": 0.15, "feeling_only_cap": 0.74, "log_threshold": 0.75, "prompt_threshold": 0.92, "weight_cause": 0.4, "weight_feeling": 0.2, "weight_meaning": 0.4}, "diary": {"backend": "auto"}}
+{
+  "auth": {
+    "code_ttl_seconds": 600,
+    "request_ttl_seconds": 600
+  },
+  "commit": {
+    "min_interval_minutes": 10,
+    "recent_window_count": 3
+  },
+  "decay": {
+    "half_life_days": 14,
+    "inactive_threshold": 0.15
+  },
+  "diary": {
+    "backend": "auto"
+  },
+  "embedding": {
+    "model": "",
+    "provider": ""
+  },
+  "shadow": {
+    "auto_pass_hours": 48,
+    "duration_days": 14,
+    "max_recalls": 30,
+    "review_top_n": 1
+  },
+  "similarity": {
+    "congruence_span": 0.15,
+    "feeling_only_cap": 0.74,
+    "log_threshold": 0.75,
+    "prompt_threshold": 0.92,
+    "weight_cause": 0.4,
+    "weight_feeling": 0.2,
+    "weight_meaning": 0.4
+  }
+}

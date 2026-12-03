@@ -17,6 +17,10 @@ Usage (from /opt/radius):
     python3 -m src.cli shadow-end --confirm --by owner
                                             # 只有实例拥有者能确认结束影子期
     python3 -m src.cli veto --shadow <id>
+    python3 -m src.cli auth list            # 看已发的 OAuth 授权（只列
+                                            # 授权 id / 应用 / scope，不列 token）
+    python3 -m src.cli auth revoke --grant <grant_id>
+                                            # 撤销一次授权，令牌立刻失效
     python3 -m src.cli status
 
 Data lives in ./data/store.json. The embedding client reads its URL / key
@@ -38,6 +42,7 @@ sys.path.insert(0, os.path.join(
 from embedding import EmbeddingClient  # noqa: E402
 from injection import start_conversation, weak_hint  # noqa: E402
 from lifecycle import export_to_file, restore, soft_delete  # noqa: E402
+from oauth import AuthStore  # noqa: E402
 from radius_commit import commit  # noqa: E402
 from radius_get import get_current  # noqa: E402
 from radius_recall import claim_candidate, recall  # noqa: E402
@@ -112,6 +117,9 @@ def main(argv=None):
     p.add_argument("--shadow", required=True)
     p = sub.add_parser("claim")
     p.add_argument("--episode", required=True)
+    p = sub.add_parser("auth")
+    p.add_argument("action", choices=["list", "revoke"])
+    p.add_argument("--grant", default="")
     args = ap.parse_args(argv)
 
     cfg = load_config()
@@ -202,6 +210,25 @@ def main(argv=None):
     elif args.cmd == "claim":
         print(json.dumps(claim_candidate(store, args.episode),
                          ensure_ascii=False, indent=2))
+    elif args.cmd == "auth":
+        auth_store = AuthStore(os.path.join(base_dir(), "data"), cfg)
+        if args.action == "list":
+            print(json.dumps({"grants": auth_store.list_grants()},
+                             ensure_ascii=False, indent=2))
+        else:
+            if not args.grant:
+                print(json.dumps({"error": "auth revoke needs --grant <id>"},
+                                 ensure_ascii=False), file=sys.stderr)
+                return 2
+            try:
+                grant = auth_store.revoke(args.grant)
+            except ValueError as exc:
+                print(json.dumps({"error": str(exc)},
+                                 ensure_ascii=False), file=sys.stderr)
+                return 2
+            print(json.dumps({"revoked": True,
+                              "grant_id": grant["grant_id"]},
+                             ensure_ascii=False, indent=2))
     return 0
 
 

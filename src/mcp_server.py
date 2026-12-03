@@ -1,4 +1,4 @@
-"""Radius v0.3 MCP server (JSON-RPC dispatch).
+"""Radius v0.4 MCP server (JSON-RPC dispatch).
 
 JSON-RPC dispatch shape: initialize / notifications/initialized / tools/list / tools/call,
 returning structuredContent + a text content block. Business logic is NOT
@@ -43,6 +43,12 @@ Rules carried over from spec v0.3 (design-spec.md is authoritative):
   不做思念评分、不做定时推送。攒话存在 data/pending.json，每条只有
   id / text / created_at / said；不参与相似度、不参与影子期、不影响
   感觉本身。radius_get 只顺带 pending_count（数字，不展开内容）。
+- Two keys (0.4.0): the owner key (RADIUS_API_TOKEN) calls every tool;
+  the AI key (RADIUS_AI_TOKEN, or an OAuth-issued access token) may only
+  call the AI tools in auth.AI_TOOLS. An owner-only tool called with an
+  AI key answers "forbidden" (-32003) — never a silent downgrade, never
+  a 500. tools/list only shows the tools the caller's role may use.
+  The permission matrix and its grounds live in src/auth.py.
 """
 
 from __future__ import annotations
@@ -54,6 +60,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from auth import ForbiddenError, allowed_tools  # noqa: E402
 from diary import DiaryAdapter, DiaryError, default_adapter  # noqa: E402
 from diary_recall import diary_recall  # noqa: E402
 from embedding import EmbeddingClient, EmbeddingUnavailableError  # noqa: E402
@@ -71,7 +78,7 @@ from shadow import (auto_pass_due, confirm_end, explicit_pass,  # noqa: E402
 from store import Store  # noqa: E402
 from voice import calibrate  # noqa: E402
 
-VERSION = "0.3"
+VERSION = "0.4"
 
 _VOICE_SCHEMA = {
     "type": "object",
@@ -425,12 +432,23 @@ def _require_owner(by: str):
 
 
 class RadiusMCP:
-    """One MCP dispatcher bound to a Store, an EmbeddingClient and config."""
+    """One MCP dispatcher bound to a Store, an EmbeddingClient and config.
 
-    def __init__(self, store, client, config, diary_adapter=None):
+    role / allowed describe the caller: "owner" (the master token, may
+    call everything; allowed=None) or "ai" (the AI key or an OAuth
+    access token, may only call `allowed` — the AI matrix, intersected
+    with the granted scopes for OAuth tokens). Direct handle() calls
+    without a role keep behaving as the owner, so existing callers and
+    tests are unaffected.
+    """
+
+    def __init__(self, store, client, config, diary_adapter=None,
+                 role="owner", allowed=None):
         self.store = store
         self.client = client
         self.config = config
+        self.role = role
+        self.allowed = allowed
         # Diary adapter is injected in tests; production builds it lazily
         # so a missing daily_log config never breaks the other tools.
         self._diary_adapter = diary_adapter
@@ -491,10 +509,13 @@ class RadiusMCP:
                          args["revised_observation"],
                          list(args.get("revised_avoid") or []))
 
-    def _soft_delete(self, args):
+    def _soft_delete(self, args, role="owner"):
+        # deleted_by comes from the caller's role, never from the
+        # caller's own say-so: an AI key cannot sign itself "owner".
+        deleted_by = "ai" if role == "ai" else (
+            args.get("deleted_by") or "owner")
         ep = soft_delete(self.store, args["episode_id"],
-                         args.get("deleted_by") or "owner",
-                         args.get("reason") or "")
+                         deleted_by, args.get("reason") or "")
         return {"deleted": ep["id"], "deleted_at": ep["deleted_at"],
                 "deleted_by": ep["deleted_by"]}
 
@@ -570,7 +591,7 @@ class RadiusMCP:
         raise ValueError(f"unknown shadow action {action!r}")
 
     # -- JSON-RPC ---------------------------------------------------------
-    def _call(self, identifier, name, args):
+    def _call(self, identifier, name, args, role="owner", allowed=None):
         dispatch = {
             "radius_get": self._get,
             "radius_recall": self._recall,
@@ -592,8 +613,20 @@ class RadiusMCP:
         fn = dispatch.get(name)
         if fn is None:
             return err(identifier, -32602, "Unknown tool")
+        # The permission check runs before any business logic, so a
+        # forbidden call has no side effects at all. allowed=None means
+        # the owner (may call everything).
+        if allowed is None:
+            allowed = allowed_tools(role)
         try:
+            if allowed is not None and name not in allowed:
+                raise ForbiddenError(
+                    f"forbidden: {name} is instance-owner-only")
+            if name == "radius_soft_delete":
+                return ok(identifier, fn(args or {}, role))
             return ok(identifier, fn(args or {}))
+        except ForbiddenError as exc:
+            return err(identifier, -32003, str(exc))
         except ValueError as exc:
             return err(identifier, -32602, str(exc))
         except DiaryError as exc:
@@ -605,7 +638,7 @@ class RadiusMCP:
         except Exception as exc:  # noqa: BLE001 - surface as JSON-RPC error
             return err(identifier, -32000, str(exc))
 
-    def handle(self, message):
+    def handle(self, message, role="owner", allowed=None):
         if not isinstance(message, dict):
             return err(None, -32600, "Invalid Request")
         identifier = message.get("id")
@@ -626,21 +659,27 @@ class RadiusMCP:
         if method == "ping":
             return {"jsonrpc": "2.0", "id": identifier, "result": {}}
         if method == "tools/list":
+            if allowed is None:
+                allowed = allowed_tools(role)
+            tools = TOOLS if allowed is None else [
+                t for t in TOOLS if t["name"] in allowed]
             return {"jsonrpc": "2.0", "id": identifier,
-                    "result": {"tools": TOOLS}}
+                    "result": {"tools": tools}}
         if method != "tools/call":
             return err(identifier, -32601, "Method not found")
         return self._call(identifier, params.get("name"),
-                          params.get("arguments") or {})
+                          params.get("arguments") or {},
+                          role=role, allowed=allowed)
 
 
-def create_handler(store, client, config):
+def create_handler(store, client, config, role="owner", allowed=None):
     """Build a handle(message) dispatcher for a given store/client/config.
 
     Tests use this with a temp Store and a fixture EmbeddingClient;
     production uses the module-level default below.
     """
-    return RadiusMCP(store, client, config).handle
+    server = RadiusMCP(store, client, config, role=role, allowed=allowed)
+    return server.handle
 
 
 def _base_dir():
@@ -668,8 +707,8 @@ def _default_server():
     return _DEFAULT
 
 
-def handle(message):
-    return _default_server().handle(message)
+def handle(message, role="owner", allowed=None):
+    return _default_server().handle(message, role=role, allowed=allowed)
 
 
 if __name__ == "__main__":

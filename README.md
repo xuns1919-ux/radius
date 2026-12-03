@@ -7,7 +7,7 @@
 [![CI](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml/badge.svg)](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3.12.0/)
-[![Version 0.3.1](https://img.shields.io/badge/version-0.3.1-blue.svg)](VERSION)
+[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue.svg)](VERSION)
 
 自托管的 AI 情绪连续层 · Python + MCP · MIT 开源
 
@@ -15,7 +15,7 @@
 
 不打分，不套量表，不模拟人类情绪。
 
-[快速开始](#十分钟跑起来) · [三件事](#它只做三件事) · [关键规则](#关键规则一页看完) · [工具](#工具清单16-个) · [日记](#日记两种后端一套接口) · [部署](#部署) · [文档](#文档) · [常见问题](#常见问题)
+[快速开始](#十分钟跑起来) · [三件事](#它只做三件事) · [关键规则](#关键规则一页看完) · [工具](#工具清单16-个) · [两把钥匙](#两把钥匙--授权) · [日记](#日记两种后端一套接口) · [部署](#部署) · [文档](#文档) · [常见问题](#常见问题)
 
 ---
 
@@ -47,6 +47,8 @@ python3 -m unittest discover -s tests   # 全部测试（含 18 项验收），�
 cp .env.example .env   # 填好 RADIUS_API_TOKEN，不要提交 .env
 openssl rand -hex 32   # 生成一串随机值放进 .env 的 RADIUS_API_TOKEN
 ```
+
+给机用的第二把钥匙 `RADIUS_AI_TOKEN` 可以一起配上（同样用 `openssl rand -hex 32` 生成一串新的），不配也行，机也可以走 OAuth 拿授权（见下面的两把钥匙）。
 
 **3. 起服务**
 
@@ -121,7 +123,8 @@ Claude Code 把下面这段放进项目 `.mcp.json` 的 `mcpServers`；Cherry St
 
 | 环境变量 | 用途 |
 |---|---|
-| `RADIUS_API_TOKEN` | POST /mcp 的 `Authorization: Bearer` token，自己生成一串随机值放这里 |
+| `RADIUS_API_TOKEN` | POST /mcp 的 `Authorization: Bearer` token，自己生成一串随机值放这里；主钥匙，什么都能调 |
+| `RADIUS_AI_TOKEN` | 给机用的第二把钥匙（0.4.0）。机拿它只能调对话用的工具，校准、恢复、导出、影子期审阅、写日记只能主钥匙调；不配也行，那时只有 OAuth 发出来的访问令牌能当机的钥匙用 |
 | `SELF_STATE_FEELING_EMBEDDING_URL` / `SELF_STATE_FEELING_EMBEDDING_API_KEY` | embedding 接入（向量余弦，任何 OpenAI 兼容的接口都行；本地不要 Key 的也能用，Key 留空就行；未配置时 recall 失败关闭，commit 照常写并明示防重复检查跳过） |
 | `JULIUS_MCP_URL` / `JULIUS_MCP_TOKEN` | 日记直通（可选）：接已有的外部 daily_log 日记服务；没配时用 Radius 自带的内置日记（`data/diary.json`），不用另外装什么 |
 | `RADIUS_DATA_DIR` / `RADIUS_CONFIG` / `RADIUS_HTTP_PORT` | 可选覆盖，默认 `data/`、`config.json`、28102 |
@@ -133,21 +136,84 @@ Claude Code 把下面这段放进项目 `.mcp.json` 的 `mcpServers`；Cherry St
 
 ## 🧰 工具清单（16 个）
 
-| 工具 | 说明 |
+| 工具 | 说明 | 谁能调 |
+|---|---|---|
+| `radius_get` | 读当前状态，含软删回退；全删才返回 `state: "empty"`；顺带 `pending_count`（只给数字） | 拥有者和机 |
+| `radius_recall` | 检索相似旧感觉；影子期模式只写 shadow_log，不进对话；embedding 不可用时明确报错（失败关闭） | 拥有者和机 |
+| `radius_reflect` | 只读评估：unchanged / changed / uncertain | 拥有者和机 |
+| `radius_commit` | 写新状态，输入含 voice；float 坐标拒绝；embedding 不可用时照常写并明示 `duplicate_check: skipped` | 拥有者和机 |
+| `radius_weak_hint` | 只读 `updated_at` 的弱提示，不注入 | 拥有者和机 |
+| `radius_calibrate_voice` | 只校 voice；无 voice 的记录拒绝 | 只拥有者 |
+| `radius_soft_delete` | 软删一条记录（只打标记，不抹原文）；机调的时候删除人记为机 | 拥有者和机 |
+| `radius_restore` | 恢复一条软删的记录 | 只拥有者 |
+| `radius_export` | 导出 JSON，已删条目单独存放 | 只拥有者 |
+| `radius_shadow_review` | 影子期审核：veto / 显式通过 / 汇总（含 48h 自动通过）/ 确认结束；veto、通过、结束只能由实例拥有者本人 | 只拥有者 |
+| `radius_diary_read` | 读日记：默认最近 7 天、最新在前；传 `date` 读指定某一天；`recent_days` 最多 120 天、`max_entries` 最多 200 条，超了截断并在返回里标 `truncated=true` | 拥有者和机 |
+| `radius_diary_write` | 写一条日记到指定日期（默认当天，Asia/Shanghai），读回唯一一条新记录才算写成 | 只拥有者 |
+| `radius_diary_recall` | 按感觉翻日记：向量召回最近 120 天的日记（最多 200 条），阈值与 feeling-only 封顶 0.74 与 Episode 召回一致；向量缓存在 `data/diary_vectors.json`（只存向量与引用，不存正文） | 拥有者和机 |
+| `radius_pending_add` / `radius_pending_list` / `radius_pending_done` | 攒话：一句话攒着，下次见面先说，说完划掉；只存 `data/pending.json`，每条只有 id / text / created_at / said，不参与相似度、不参与影子期、不主动推送 | 拥有者和机 |
+
+---
+
+## 🔑 两把钥匙 + 授权
+
+两把钥匙分开放（0.4.0）。主钥匙只在你手里，机的钥匙漏了也进不了 Radius 本身。
+
+**两把钥匙**
+
+| 钥匙 | 存在哪 | 能调什么 |
+|---|---|---|
+| 主钥匙 `RADIUS_API_TOKEN` | 服务器环境变量（`/etc/radius.env`），只你知道 | 全部 16 个工具，外加批准 / 拒绝授权、查看 / 撤销已发的授权 |
+| 机的钥匙 | 二选一：服务器环境变量 `RADIUS_AI_TOKEN`，或者 OAuth 发出来的访问令牌 | 只调对话用的 11 个工具（见下表），别的调了会明确返回 forbidden，不会悄悄降级、不会 500 |
+
+**权限矩阵（机能调的 11 个）**
+
+| 机能调 | 机不能调（只拥有者） |
 |---|---|
-| `radius_get` | 读当前状态，含软删回退；全删才返回 `state: "empty"`；顺带 `pending_count`（只给数字） |
-| `radius_recall` | 检索相似旧感觉；影子期模式只写 shadow_log，不进对话；embedding 不可用时明确报错（失败关闭） |
-| `radius_reflect` | 只读评估：unchanged / changed / uncertain |
-| `radius_commit` | 写新状态，输入含 voice；float 坐标拒绝；embedding 不可用时照常写并明示 `duplicate_check: skipped` |
-| `radius_weak_hint` | 只读 `updated_at` 的弱提示，不注入 |
-| `radius_calibrate_voice` | 只校 voice；无 voice 的记录拒绝 |
-| `radius_soft_delete` / `radius_restore` | 软删 / 恢复 |
-| `radius_export` | 导出 JSON，已删条目单独存放 |
-| `radius_shadow_review` | 影子期审核：veto / 显式通过 / 汇总（含 48h 自动通过）/ 确认结束；veto、通过、结束只能由实例拥有者本人 |
-| `radius_diary_read` | 读日记：默认最近 7 天、最新在前；传 `date` 读指定某一天；`recent_days` 最多 120 天、`max_entries` 最多 200 条，超了截断并在返回里标 `truncated=true` |
-| `radius_diary_write` | 写一条日记到指定日期（默认当天，Asia/Shanghai），读回唯一一条新记录才算写成 |
-| `radius_diary_recall` | 按感觉翻日记：向量召回最近 120 天的日记（最多 200 条），阈值与 feeling-only 封顶 0.74 与 Episode 召回一致；向量缓存在 `data/diary_vectors.json`（只存向量与引用，不存正文） |
-| `radius_pending_add` / `radius_pending_list` / `radius_pending_done` | 攒话：一句话攒着，下次见面先说，说完划掉；只存 `data/pending.json`，每条只有 id / text / created_at / said，不参与相似度、不参与影子期、不主动推送 |
+| `radius_get`、`radius_recall`、`radius_reflect`、`radius_commit`、`radius_weak_hint`（对话主循环，规格 3.1–3.4、第六节） | `radius_calibrate_voice`（校准是拥有者的判断，规格第八节；机只负责把改好的说法拟出来） |
+| `radius_soft_delete`（规格 7.1 原话：拥有者或机都能发起；删除人按钥匙记） | `radius_restore`（规格 7.1 只写了删除，没写恢复，恢复留给拥有者） |
+| `radius_diary_read`、`radius_diary_recall`（只读日记，供对话翻） | `radius_export`（规格 7.2：拥有者的导出，默认含已删记录） |
+| `radius_pending_add`、`radius_pending_list`、`radius_pending_done`（攒话本来就是机的：攒一句下次见面先说） | `radius_shadow_review`（规格 9.2：机看不见影子期候选；veto / 通过 / 结束都是拥有者的） |
+| | `radius_diary_write`（日记是你自己的记录，机不替你写） |
+
+机调 `tools/list` 也只会看到它能调的那 11 个。机拿主钥匙调、或者拿机的钥匙调拥有者专属的工具，都会返回 JSON-RPC `-32003 forbidden`，调用本身没有任何副作用。
+
+**OAuth 授权：让它先敲门**
+
+机没有现成的钥匙时，走授权拿一把。流程和授权页上画的一样：
+
+1. 应用发起授权：`POST /oauth/authorize`，带 `client_id`、`redirect_uri`、`scope`（空格分隔）、`state`、`code_challenge`（PKCE S256）。服务端存一条待确认请求（10 分钟有效），返回 `authorization_id` 和打开授权页要带的参数。
+2. 你在授权页上贴入主钥匙证明是你本人（页面的 `GET /oauth/requests?authorization_id=...` 会拿这把钥匙验证并取回这条请求），看清它申请了什么权限。
+3. 你点同意：`POST /oauth/approve`，服务端发一个一次性授权码（10 分钟有效），并给你一个跳回应用的地址（`redirect_uri?code=...&state=...`）。点拒绝：`POST /oauth/deny`，跳回地址带 `error=access_denied`。
+4. 应用拿授权码换访问令牌：`POST /oauth/token`，带 `grant_type=authorization_code`、`code`、`code_verifier`、`client_id`、`redirect_uri`。服务端验 PKCE（`SHA256(code_verifier)` 的 base64url 得等于 `code_challenge`），通过就发访问令牌——这就是一把机的钥匙，只能用在批准的 scope 里。授权码只能换一次，换过、过期、PKCE 对不上、应用或跳回地址对不上，都会返回 `invalid_grant`。
+5. 随时收回：`GET /oauth/grants` 看已发的授权，`POST /oauth/revoke` 撤销一个，令牌立刻失效。命令行也行：`python3 -m src.cli auth list` / `python3 -m src.cli auth revoke --grant <id>`。
+
+| 端点 | 谁调 | 说明 |
+|---|---|---|
+| `POST /oauth/authorize` | 应用 | 发起授权请求，scope 只能是下面列出的名字，空 scope 和未知 scope 都拒绝；`code_challenge_method` 只认 S256 |
+| `GET /oauth/requests` | 拥有者（主钥匙） | 取一条待确认请求，或列出所有待确认的 |
+| `POST /oauth/approve` | 拥有者（主钥匙） | 批准，发一次性授权码 + 跳回地址 |
+| `POST /oauth/deny` | 拥有者（主钥匙） | 拒绝，跳回地址带 `error=access_denied` |
+| `POST /oauth/token` | 应用 | 拿授权码 + PKCE 换访问令牌 |
+| `GET /oauth/grants` | 拥有者（主钥匙） | 列出已发的授权（只给授权 id / 应用 / scope / 令牌前 8 位，不给令牌本身） |
+| `POST /oauth/revoke` | 拥有者（主钥匙） | 撤销一次授权 |
+
+**scope（授权页上本来就有的五个名字，加上一个）**
+
+| scope | 给什么 |
+|---|---|
+| `radius:read` | 读此刻的感觉：`radius_get`、`radius_reflect`、`radius_weak_hint` |
+| `radius:recall` | 召回相似的感觉：`radius_recall` |
+| `radius:diary` | 读日记：`radius_diary_read`、`radius_diary_recall` |
+| `radius:write` | 写新的感觉：`radius_commit` |
+| `radius:queue` | 攒话：`radius_pending_add`、`radius_pending_list`、`radius_pending_done` |
+| `radius:hide` | 藏起一条记录：`radius_soft_delete`（0.4.0 新增；授权页上会按原样列为自定义权限，之后前端可以在 scope 说明里给它补一句） |
+
+校准、恢复、导出、影子期审阅、写日记不在任何 scope 里：OAuth 再怎么批也批不出去，只有主钥匙能调。授权页上 `radius:write` 那句“记录与校准新的感觉”写得宽了——校准不在里面，前端之后把那句改一下。
+
+**存在哪**：待确认请求、授权码、授权记录都存在 `data/auth.json`（待确认请求和授权码各 10 分钟过期，见 `config.json` 的 `auth` 一节）。访问令牌只存 SHA-256 哈希，不存原文；原文只在发出来的那一刻返回一次，不写进任何文件或日志。
+
+**前端之后怎么接**：钥匙页上，主钥匙（`radius_token`）还是归你登录和调接口用；机的钥匙（`radius_ai_key`）是给机的客户端用的——机的客户端调 `/mcp` 时 `Authorization: Bearer` 带那把就行。授权页上，登录那步贴主钥匙、调 `GET /oauth/requests` 验证并取请求；同意调 `POST /oauth/approve`，拒绝调 `POST /oauth/deny`；拿到授权码后应用自己调 `POST /oauth/token` 换令牌。这次不重做前端，只把接口写清楚。
 
 ---
 
@@ -185,7 +251,7 @@ python3 -m src.cli status     # 当前状态 + embedding 配置 + 影子期统�
 - systemd 服务 `radius-mcp.service`：`WorkingDirectory` 指到仓库目录，`ExecStart=/usr/bin/python3 /opt/radius/src/http_server.py`，`Restart=on-failure`，token 经 `EnvironmentFile` 读，`Environment=RADIUS_HTTP_PORT=28102`。
 - nginx 在域名上加一个 `location = /radius-mcp` 代理到 127.0.0.1:28102/mcp。只对 `/radius-mcp` 开跨域，不要把服务直接暴露在 0.0.0.0。
 - 本机地址：`http://127.0.0.1:28102/mcp`（只绑 127.0.0.1，不绑 0.0.0.0）；健康检查：`GET /health` → `{"status":"ok","service":"radius"}`。
-- 鉴权：POST /mcp 须带 `Authorization: Bearer` token，token 只存在服务器 `/etc/radius.env`（0600），无 token 或错 token 返回 401。token 值不写进任何代码、配置、文档。
+- 鉴权：POST /mcp 须带 `Authorization: Bearer` token，token 只存在服务器 `/etc/radius.env`（0600），无 token 或错 token 返回 401。主钥匙 `RADIUS_API_TOKEN` 什么都能调；机的钥匙 `RADIUS_AI_TOKEN`（没有就走 OAuth 发令牌）只能调对话用的 11 个工具，调拥有者专属的工具返回 JSON-RPC `-32003 forbidden`。token 值不写进任何代码、配置、文档。
 
 ### 🐳 Docker
 
@@ -208,6 +274,8 @@ python3 -m src.cli reflect --decision unchanged|changed|uncertain
 python3 -m src.cli shadow-end            # 只看影子期是否跑满 + 待确认通知
 python3 -m src.cli shadow-end --confirm --by owner   # 只有实例拥有者能确认结束
 python3 -m src.cli export     # 导出 JSON 到 data/export.json
+python3 -m src.cli auth list   # 看已发的 OAuth 授权（不列令牌原文）
+python3 -m src.cli auth revoke --grant <id>   # 撤销一次授权，令牌立刻失效
 python3 -m src.cli version    # 当前版本号
 python3 -m unittest discover -s tests   # 全部测试（含 18 项验收）
 ```
@@ -226,6 +294,7 @@ embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_A
 | `HANDOVER.md` | Claude Code 交接包 |
 | `ACCEPTANCE.md` | 18 项验收 |
 | `CHANGELOG.md` | 改动记录 |
+| `DEPLOY-0.4.0.md` | 0.4.0 升级已有实例的部署计划（只给实例拥有者看，按步骤做） |
 | `VERSION` | 当前版本号（`python3 -m src.cli version` 也能看） |
 | `config.json` | 全部可调数字（阈值、权重、embedding、衰减、影子期） |
 | `SECURITY.md` | 安全政策（支持的版本、漏洞怎么报告） |
@@ -252,10 +321,12 @@ embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_A
 | `src/lifecycle.py` | 软删、恢复、导出 |
 | `src/shadow.py` | 影子日志、Top-1、veto、48h 自动通过；跑满后只发待确认通知，结束须实例拥有者确认 |
 | `src/store.py` | JSON 持久化（支撑模块，非规格工具） |
-| `src/mcp_server.py` | MCP JSON-RPC 分发（initialize / tools/list / tools/call / ping），16 个工具 |
+| `src/mcp_server.py` | MCP JSON-RPC 分发（initialize / tools/list / tools/call / ping），16 个工具；按调用者的钥匙过滤 tools/list，拥有者专属工具对机的钥匙返回 `-32003 forbidden` |
+| `src/auth.py` | 两把钥匙与权限矩阵：主钥匙全通，机的钥匙只调对话用的 11 个工具；scope 到工具的映射 |
+| `src/oauth.py` | OAuth 授权：待确认请求、一次性授权码（PKCE S256）、访问令牌的发放与撤销，存在 `data/auth.json`，令牌只存哈希 |
 | `src/diary.py` | 日记适配器选择：外部 daily_log 的读/写（按日期分区），URL 与 token 只从服务器环境变量读；`diary.backend`（`auto` / `external` / `builtin`）决定走外部还是内置 |
 | `src/builtin_diary.py` | 内置日记：没有外部日记服务时用，存在 `data/diary.json`，每条 `{date, content, time}`，接口与外部适配器一致 |
-| `src/http_server.py` | 本机 HTTP 包装：POST /mcp（须 Authorization Bearer token），GET /health，127.0.0.1:28102 |
+| `src/http_server.py` | 本机 HTTP 包装：POST /mcp（须 Authorization Bearer token，主钥匙或机的钥匙），GET /health，127.0.0.1:28102；另有 `/oauth/*` 七个端点 |
 | `src/cli.py` | 命令行入口 |
 
 ---
@@ -265,6 +336,14 @@ embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_A
 **调接口返回 401？**
 
 一般是 token 不对，或者没带上。可以看一下客户端的 `Authorization: Bearer` 是不是和服务端的 `RADIUS_API_TOKEN` 是同一个值；如果服务端没设 token，就不鉴权，不过只建议本机调试这么跑。
+
+**调接口返回 forbidden（`-32003`）？**
+
+调用本身通过了鉴权，但这把钥匙不许调这个工具：机的钥匙（`RADIUS_AI_TOKEN` 或 OAuth 令牌）调了拥有者专属的工具（校准、恢复、导出、影子期审阅、写日记）。换主钥匙调，或者检查一下是不是拿错了钥匙。不是 500，不用重启服务。
+
+**机的钥匙漏了怎么办？**
+
+主钥匙没漏就没事：机的钥匙本来就进不了 Radius 本身。漏的是服务器环境变量里的 `RADIUS_AI_TOKEN`，换一个值、重启服务就行；漏的是 OAuth 发出来的令牌，在授权页或命令行里撤销那次授权就行（`python3 -m src.cli auth revoke --grant <id>`），令牌立刻失效，不用重启。
 
 **recall 报错说 embedding 不可用？**
 

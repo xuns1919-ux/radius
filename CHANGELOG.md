@@ -1,5 +1,70 @@
 # CHANGELOG — Radius v0.3
 
+## 0.4.0 — 2026-12-03 — 两把钥匙分开 + OAuth 授权
+
+发布之后的两件工作，一起做。新增功能、向后兼容：主 Token 什么都能调，
+和以前一样；机的钥匙只能调对话用的工具。
+
+**第一件：钥匙分开的服务端**
+
+- 新增第二把服务端凭证 `RADIUS_AI_TOKEN`（环境变量，`.env.example`
+  里有空位，生成用 `openssl rand -hex 32`）。`src/http_server.py`
+  同时接受主钥匙和机的钥匙；`src/mcp_server.py` 按钥匙定角色，
+  `tools/list` 也只列出该角色能调的工具。
+- 权限矩阵（`src/auth.py`，每一条都有依据，写在模块注释里）：
+  机能调 11 个——`radius_get` / `radius_recall` / `radius_reflect` /
+  `radius_commit` / `radius_weak_hint`（对话主循环，规格 3.1–3.4、
+  第六节）、`radius_soft_delete`（规格 7.1 原话：拥有者或机都能
+  发起，删除人按钥匙记）、`radius_diary_read` /
+  `radius_diary_recall`（只读日记）、`radius_pending_add` /
+  `radius_pending_list` / `radius_pending_done`（攒话本来就是机的）。
+  机不能调 5 个——`radius_calibrate_voice`（规格第八节：校准是拥有者
+  的判断，机只拟改好的说法）、`radius_restore`（规格 7.1 只写了删，
+  没写恢复，恢复留给拥有者）、`radius_export`（规格 7.2：拥有者的
+  导出，默认含已删记录）、`radius_shadow_review`（规格 9.2：机看不
+  见影子期候选）、`radius_diary_write`（日记是拥有者自己的记录，
+  机不替她写）。
+- 机调拥有者专属的工具返回 JSON-RPC `-32003 forbidden`，调用本身
+  没有任何副作用；不是 500，不用重启。`radius_soft_delete` 的删除人
+  按钥匙记，机调的时候记为机，调用方自己传的 `deleted_by` 不算数。
+- 18 项验收保持通过；`tools/list` 在主钥匙下仍是 16 个工具。
+
+**第二件：OAuth 授权后端**
+
+- 只用标准库，不加新依赖。流程和授权页上画的一样：
+  `POST /oauth/authorize` 发起（带 `client_id`、`redirect_uri`、
+  `scope`、`state`、`code_challenge`，只认 PKCE S256）→ 拥有者在
+  授权页上贴主钥匙验证并看清申请的权限 → `POST /oauth/approve`
+  批准发一次性授权码（10 分钟有效），或 `POST /oauth/deny` 拒绝 →
+  应用拿授权码 + `code_verifier` 调 `POST /oauth/token` 换访问令牌。
+- 访问令牌就是一把机的钥匙：调 `/mcp` 时 `Authorization: Bearer`
+  带它，只能用在批准的 scope 里。授权码只能换一次；过期、换过、
+  PKCE 对不上、应用或跳回地址对不上，都返回 `invalid_grant`。
+- scope 沿用授权页上本来就有的五个名字（`radius:read` /
+  `radius:recall` / `radius:diary` / `radius:write` /
+  `radius:queue`），再加一个 `radius:hide`（藏起一条记录）。校准、
+  恢复、导出、影子期审阅、写日记不在任何 scope 里，OAuth 再怎么批
+  也批不出去。授权页上 `radius:write` 那句“记录与校准新的感觉”写
+  得宽了——校准不在里面，前端之后把那句改一下。
+- 拥有者随时能查看和撤销：`GET /oauth/grants`、
+  `POST /oauth/revoke`，命令行 `python3 -m src.cli auth list` /
+  `auth revoke --grant <id>`；撤销后令牌立刻失效。
+- 待确认请求、授权码、授权记录存在 `data/auth.json`（请求和授权码
+  各 10 分钟过期，见 `config.json` 的 `auth` 一节）。访问令牌只存
+  SHA-256 哈希，不存原文；原文只在发出来的那一刻返回一次，不写进
+  任何文件或日志。
+- `机的说明书.md` 跟着改到 v0.4.0：校准那步改成机拟稿、拥有者执行；
+  工具表加了谁能调一列；钥匙与授权写进第一、第五节。`机的说明书.html`
+  是说明书的网页版，这次没重建，之后从新版 .md 重新生成一次。
+
+**测试**：新增 `tests/test_permissions.py`（矩阵：每个工具 × 两种
+角色、tools/list 按角色过滤、删除人按钥匙记、scope 限制）与
+`tests/test_oauth.py`（授权全流程、PKCE 对不上、授权码过期、授权码
+重用、撤销后失效、未知 scope、非拥有者批准、拒绝流程），
+`tests/test_auth.py` 补了 HTTP 层面的双钥匙测试；全量测试 204 个
+全过（175 原有 + 29 新增），18 项验收保持通过。
+
+
 ## 0.3.1 — 2026-12-03 — 向量模型不再绑死一家
 
 之前默认写死 SiliconFlow / BAAI/bge-m3，别人想用还得先花钱配一家
