@@ -1,0 +1,9 @@
+[project]
+name = "radius"
+version = "0.3.0"
+description = "Self-hosted AI emotion continuity layer over MCP (Python, standard library only)"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+
+# 无第三方依赖：只用 Python 标准库。测试用 unittest，不需要 pytest。
+# 仓库版本号以 VERSION 文件为准，改版时 VERSION 和这里一起改。

@@ -1,0 +1,10 @@
+# Docker 构建上下文里不要的东西。
+# Dockerfile 只 COPY config.json 和 src/，这里主要是别把数据和密钥送进构建上下文。
+.git
+.github
+data
+__pycache__
+*.pyc
+.env
+.venv
+tests

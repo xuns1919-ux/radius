@@ -1,0 +1,28 @@
+# 数据与密钥：绝不提交。
+data/
+*.env
+.env
+
+# Python 构建产物与缓存。
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# 系统与编辑器文件。
+.DS_Store
+*.log
+*.bak
+*.swp
+.idea/
+.vscode/
+
+*.muse-github-snapshot-sync.json

@@ -1,0 +1,196 @@
+# CHANGELOG — Radius v0.3
+
+## Unreleased
+
+- 仓库整理（对标同类开源仓库后补齐）：新增 GitHub Actions CI（`.github/workflows/ci.yml`，Python 3.12，每次 push 和 PR 跑全量测试）、`SECURITY.md`、`CODE_OF_CONDUCT.md`、issue / PR 模板、`.dockerignore`、`VERSION` 文件、`pyproject.toml`；`CONTRIBUTING.md` 扩写；`.gitignore` 补齐 Python 常规忽略项；README 加徽章、常见问题和文档索引；`src/cli.py` 新增 `version` 子命令。
+
+## 2026-12-03 — 内置日记（实例拥有者批准的 v0.3 补充，只给没有外部日记服务的人用）
+
+有人没有外部日记服务，所以 Radius 自己再带一个内置日记。这不是照抄别人，是
+v0.3 的补充：接口、120 天 / 200 条上限、`truncated` /
+`total_found` 返回和原来完全一样。
+
+- 新增 `src/builtin_diary.py`：内置日记存在 Radius 自己的
+  `data/diary.json`，一个 JSON 文件，按日期分条，每条
+  `{date, content, time}`（date 是 Asia/Shanghai 日期，time 是写
+  入时的 UTC 时间戳）。接口与外部适配器完全一致
+  （read_diary_by_date / read_recent_diary / write_diary /
+  recent），`diary_ref.source` 是 `radius.builtin_diary`，与
+  Julius 的 `julius.daily_log` 区分；`radius_diary_recall` 不用改
+  就能翻内置日记。
+- `src/diary.py` 新增后端选择：`resolve_diary_backend` /
+  `external_configured` / 新版 `default_adapter(config,
+  data_dir)`。`config.json` 里加 `diary.backend`：`auto`（默认，
+  `JULIUS_MCP_TOKEN` 已设置走外部、没设置走内置）、`external`
+  （只走外部服务，没配就失败关闭）、`builtin`（只走内置，即使有
+  token 也走内置）。未知值拒绝，不悄悄 reinterpret。两个后端之间
+  不迁移、不复制、不改动对方的条目；选了内置时外部服务一次也不
+  会被碰，选了外部时内置文件一次也不会被读或写。
+- `src/mcp_server.py` 的 `_diary()` 按 config + data_dir 建适配器
+  （测试注入的适配器仍然优先）；`radius_diary_read` /
+  `radius_diary_write` 的工具说明写明后端选择。工具数不变，仍
+  是 16 个。
+- 已部署的实例保持 `diary.backend: auto`，且 token 已配，所以继
+  续走外部 daily_log 服务；`data/` 里也不会多出 `diary.json`。
+- 测试：新增 `tests/test_builtin_diary.py` 25 个（内置读写、按日
+  期取、120 天窗口、上限截断、文件格式、跨实例持久、损坏文件读
+  空、后端选择四种组合、手动 builtin 压过 token、手动 external
+  无服务时失败关闭、MCP 经内置的读写往返、auto 未配走内置、auto
+  已配走外部、外部挂了只报 `diary_unavailable` 不崩其他工具、
+  日记向量召回能翻内置条目、工具数仍 16）；全部测试 170 个全过
+  （145 原有 + 25 新增）。
+
+## 2026-12-03 — 攒话（实例拥有者批准的 v0.3 补充，Radius 自己的做法）
+
+一句话攒着，下次见面先说，说完划掉。不是照抄心潮的 Wake Bridge：
+不做队列系统、不做梦境、不做思念评分、不做定时推送、不主动推送。
+
+- 新增 `src/pending.py` 与三个 MCP 工具 `radius_pending_add` /
+  `radius_pending_list` / `radius_pending_done`（共 16 个工具）。
+  攒话存在 `data/pending.json`，每条只有 id / text / created_at /
+  said 四个字段，不评分、不打标签、不排优先级。`radius_pending_list`
+  只读还没说过的，按攒的时间正序——最先攒的先说；`radius_pending_done`
+  把一条标为已说过（已说过的再标一次也不报错）；空文本、不存在的
+  id 拒绝。攒话不参与相似度、不参与影子期、不影响感觉本身。
+- `radius_get` 的返回（state 为 current 与 empty 时都有）顺带一个
+  `pending_count`，只给数字，不展开内容；内容只通过
+  `radius_pending_list` 拿。
+- 测试：新增 `tests/test_pending.py`（加/读/标已说、空列表、空文本拒
+  绝、未知 id 拒绝、重复标已说、`radius_get` 只带数字不带内容、MCP
+  工具），`tests/test_mcp.py` 与 `tests/test_diary.py` 的工具数 13 改
+  为 16；全部测试 143 个全过（131 原有 + 12 新增）。
+
+## 2026-12-03 — 向量召回补充：日记向量召回 + 情绪一致性重排（实例拥有者批准“两样都加”）
+
+v0.3 补充，不是 v0.3 本身改动：阈值（0.92 / 0.75）、feeling-only 封顶
+0.74、衰减（半衰期 14 天、失活 0.15）、活跃度乘数 0.8+0.2×活跃度，
+全都不动。
+
+1. **日记向量召回**：新增 `src/diary_recall.py` 与 MCP 工具
+   `radius_diary_recall`（共 13 个工具）。输入 feeling（必填）+
+   cause / meaning（可选），用现有 embedding 模块（BAAI/bge-m3）把查询
+   与最近 120 天的日记条目（经 `radius_diary_read` 的路子读，最多
+   200 条）变成向量，余弦相似度排序返回，带 score、classification、
+   diary_ref、date、time、content。阈值与 Episode 召回一致（≥0.92
+   提示档、0.75–0.92 日志档，低于 0.75 不返回）；只给 feeling 的查询
+   同样封顶 0.74。日记向量缓存在 `data/diary_vectors.json`，key 是
+   条目位置（date | time | entry_index）的哈希，每条只存向量、内容
+   sha256 和 diary_ref——缓存里绝没有日记正文；内容变了失效重算，
+   不存在的条目剪掉，模型变了整个缓存作废；只在有变化时才写盘。
+   日记召回是只读的：不写日记服务、不写影子日志，日记条目也没有
+   衰减/活跃度乘数。
+2. **情绪一致性重排（PAD congruence）**：新增 `src/congruence.py`，
+   `radius_recall` 排序在活跃度乘数之后再乘一个弱一致性乘数
+   1 − 0.15×(1 − congruence)，即批准的 0.85+0.15×一致性，范围
+   0.97–1.0。一致性比较查询与候选 Episode 的愉悦/能量三档：同档
+   1.0、差一档 0.9、差两档 0.8，两档取平均；某档任一边缺失就不计入，
+   两档都缺失时一致性为 1.0（不调整）。阈值判断仍用加乘数之前的
+   综合相似度，重排只排先后，绝不改变谁进提示档、谁进日志档。
+   返回里每条都明示 congruence、congruence_multiplier、
+   congruence_detail 与 ranking_detail（写明三项相乘的算式）。
+   `radius_recall` 的输入新增可选的 pleasure_band / arousal_band
+   （非法值拒绝，不悄悄存）。配置只新增 `similarity.congruence_span`
+   0.15 一个数。
+   - 写法说明：乘数在代码与 config 里只用单 span 参数
+     `1 − span×(1 − congruence)` 表示，不写 0.85 这个字面值——v0.3
+     验收第 4 项禁止 0.85 字面值出现在 src / config.json（它是被
+     否掉的 v0.2 阈值），此处 0.85 只是乘数底数、不是阈值；等价关系
+     写在这里备查：1 − 0.15×(1 − congruence) = 0.85 + 0.15×congruence。
+- 测试：新增 `tests/test_diary_recall.py`（排序、阈值、封顶、缓存复用/
+  失效、缓存文件无正文、embedding 不可用失败关闭、MCP 工具）与
+  `tests/test_congruence.py`（三档组合、乘数范围、阈值不受重排影响、
+  无 band 时向后兼容、MCP band 非法拒绝），`tests/test_mcp.py` 与
+  `tests/test_diary.py` 的工具数 12 改为 13；全部测试 131 个全过
+  （111 原有 + 20 新增）。
+- 真实验证（只读，不报内容）：待服务器同步后跑，见 ACCEPTANCE.md。
+
+## 2026-12-03 — 日记读取上限放开（九月份之后一次全读）
+
+- `src/diary.py`：`read_recent_diary` 上限由 recent_days 最多 31 天 /
+  max_entries 最多 50 条（照外部日记服务的适配器抄的），放开到 recent_days
+  最多 120 天、max_entries 最多 200 条；超了仍按上限截断，返回里写明
+  `truncated=true` 和截断前找到的 `total_found`。`read_recent_diary`
+  返回改成 dict（entries/recent_days/max_entries/total_found/truncated），
+  `src/mcp_server.py` 的 `_diary_read` 一并改成透传这些字段，不再另截。
+- 真实验证（只读，不报内容）：MCP 调 `radius_diary_read`
+  recent_days=120、max_entries=200，一次返回 120 天内的全部日记
+  （truncated=false）。
+- 测试：`tests/test_diary.py` 新增 3 个（超 31 天的记录能读到、超上限
+  截断并标注、MCP 返回带 truncated），全部测试 111 个全过。
+
+## 2026-12-03 — 日记直通外部 daily_log
+
+- 新增 `src/diary.py`：直通外部 daily_log 日记服务的适配器
+  （工具 `daily_log`，action=read/write，按 Asia/Shanghai 日期分区，
+  每条 `{content, time}`），读法与外部日记服务的适配器一致
+  （initialize 拿 session、tools/call、SSE/JSON 解析、按日期读、
+  写后读回唯一一条新记录才算写成）。URL 与 token 只从服务器环境
+  变量读（`JULIUS_MCP_URL` / `JULIUS_MCP_TOKEN`，进程环境优先，
+  其次 `RADIUS_ENV_FILE` 指定的文件，默认 `/etc/radius.env`），
+  不进代码、不进配置、不记日志。
+- 新增两个 MCP 工具（共 12 个）：`radius_diary_read`（默认最近 7 天、
+  最新在前；传 `date` 读指定某一天）、
+  `radius_diary_write`（写一条到指定日期，默认当天）。
+- 决定：不要另外做一套。Radius 自己不存日记、不存页边留言；
+  外部日记服务没有页边留言这个字段，这里也不发明一个。`radius_diary_note`
+  不做。
+- 鉴权（同日另做）：POST /mcp 须带 `Authorization: Bearer` token，
+  token 只存在服务器 `/etc/radius.env`（0600），systemd 经
+  `EnvironmentFile` 读；无 token 或错 token 返回 401。token 值不写
+  进任何代码、配置、文档。
+- 测试：新增 `tests/test_diary.py` 23 个（解析、日期逻辑、写回确认、
+  MCP 两工具，写路径只用 mock 测），全部测试 108 个（85 原有 + 23 新增）
+  全过。
+- 真实验证（只读）：最近 7 天 0 条；按日期读指定日期的日记，与外部
+  服务返回的数量一致。生产数据验证前后未动。
+
+## 2026-12-03 — MCP 服务器（v0.3，后端不变）
+
+- 新增 `src/mcp_server.py`（JSON-RPC 分发：initialize、tools/list、
+  tools/call、ping，照已有的 `handle` 形态）与 `src/http_server.py`
+  （127.0.0.1:28102，POST /mcp，GET /health）。业务逻辑全部复用已有
+  `src/*` 模块，未重写、未改规格默认值。
+- 暴露 10 个工具：核心四个 `radius_get` / `radius_recall` /
+  `radius_reflect` / `radius_commit`，加 `radius_weak_hint`、
+  `radius_calibrate_voice`、`radius_soft_delete` / `radius_restore`、
+  `radius_export`、`radius_shadow_review`。无自动注入，无新前端。
+- systemd 服务 `radius-mcp.service`（enable + active），端口 28102
+  （事前 `ss` 检查空闲），只绑 127.0.0.1，未开新公网端口。
+- nginx：在已有的反代配置之外新增 `location = /radius-mcp`
+  （proxy 到 127.0.0.1:28102/mcp），`nginx -t` 通过后 reload。
+  公网地址 `https://your-domain.example/radius-mcp` 已验证可用。
+- 测试：新增 `tests/test_mcp.py` 25 个，全部测试 82 个（57 原有 + 25 新增）
+  全过。（写操作验证用临时数据目录 `/tmp/radius-mcp-verify`，事后已删除）。
+- 偏离规格：无。
+
+## 2026-12-03 — v0.3 首次实现
+
+- 按设计规格书 v0.3 与交接包 8 步实施，18 项验收见 `ACCEPTANCE.md`。
+- embedding：`siliconflow` / `BAAI/bge-m3`，URL 与 Key 只从服务器环境变量读，
+  `config.json` 只填 model / provider。
+- 偏离规格：无。
+
+## 已决定（2026-12-03，实例拥有者批准）
+
+1. **recall 排序活跃度弱乘数**：由 `final = 综合相似度 × (0.5 + 0.5 × activity)`
+   改为 `final = 综合相似度 × (0.8 + 0.2 × activity)`（乘数范围 0.8–1.0）。
+   理由：0.5–1.0 的跨度会让很像但稍旧的记录被不太像但很新的记录在排序上
+   挤下去；0.8–1.0 只在分数接近时排先后，不决定谁像谁不像。只改这一处公式
+   与对应测试，阈值、权重、衰减公式（`0.5^(天数/14)`、失活 0.15）本身没动。
+2. **embedding 不可用时 commit 的处理**：commit 照常写入 Episode，不再整体
+   报错不写。返回里明确写 `duplicate_check: {status: "skipped",
+   reason: "embedding_unavailable"}`，同时记一条 `duplicate_check_skipped`
+   日志并在 warnings 里明示；绝不退回词频 / TF-IDF / 关键词给假分，
+   绝不悄悄跳过。recall 本身仍失败关闭（明确报错）。
+   理由：感觉是核心，丢一条感觉比少一次防重复提示严重；防重复只是守卫。
+3. **影子期结束**：跑满 14 天或 30 次 recall 后，系统自动算 veto 率并生成
+   一条待确认通知（写进 `shadow_state.end_notification`，状态
+   `pending_confirmation`），只有实例拥有者显式确认（`shadow.confirm_end(by="owner")`
+   或 CLI `shadow-end --confirm --by owner`）才把 `shadow_state.ended` 置 true；
+   不确认就一直留在影子期，不自动放开；AI和系统都不能代为确认。
+   另修了一处隐患：`shadow.is_active` 原来按天数 / 次数自动返回 False，
+   现在只看 `ended`，跑满只产生通知、不自动结束。
+
+## 待决定
+
+- 无。本轮三条已全部决定并落实。

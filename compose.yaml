@@ -1,0 +1,15 @@
+# 一把起来：cp .env.example .env（填好 token）再 docker compose up
+services:
+  radius:
+    build: .
+    # 容器内须绑 0.0.0.0 才能接住映射进来的连接；宿主机一侧只映射到
+    # 127.0.0.1:28102，端口不直接对外暴露。
+    environment:
+      RADIUS_HTTP_HOST: "0.0.0.0"
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:28102:28102"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

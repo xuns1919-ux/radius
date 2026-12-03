@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>机的说明书 · The Machine's Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f0e1;
+  --paper-2:#efe6d0;
+  --paper-card:#fdfaf2;
+  --ink:#2a2118;
+  --ink-2:#5c4f3d;
+  --ink-3:#8a7a63;
+  --line:#ddd0b4;
+  --line-strong:#c9b992;
+  --accent:#8c5a2b;
+  --accent-soft:#f0e3c8;
+  --code-bg:#efe6d0;
+  --shadow:0 1px 0 rgba(42,33,24,.04), 0 12px 32px rgba(42,33,24,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#17140f;
+    --paper-2:#1f1b14;
+    --paper-card:#201c15;
+    --ink:#ece1c9;
+    --ink-2:#c9bda3;
+    --ink-3:#9a8c74;
+    --line:#38301f;
+    --line-strong:#4a3f28;
+    --accent:#d9a86c;
+    --accent-soft:#2e2618;
+    --code-bg:#2a2417;
+    --shadow:0 12px 32px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse 900px 500px at 50% -80px, var(--paper-2), transparent 70%),
+    var(--paper);
+  color:var(--ink);
+  font-family:"Noto Serif SC","Songti SC","STSong",Georgia,serif;
+  line-height:1.85;
+  -webkit-font-smoothing:antialiased;
+}
+body[data-lang="en"]{font-family:"Newsreader","Noto Serif SC",Georgia,serif; line-height:1.75}
+body[data-lang="zh"] .t-en{display:none !important}
+body[data-lang="en"] .t-zh{display:none !important}
+
+/* top bar */
+.topbar{
+  position:sticky; top:0; z-index:20;
+  backdrop-filter:blur(10px);
+  background:color-mix(in srgb, var(--paper) 88%, transparent);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  max-width:760px; margin:0 auto; padding:10px 20px;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.brand{
+  font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2);
+  display:flex; align-items:center; gap:10px; white-space:nowrap;
+}
+.brand i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+.brand b{color:var(--ink); font-weight:700}
+.lang-switch{
+  display:flex; background:var(--paper-card); border:1px solid var(--line-strong);
+  border-radius:999px; padding:3px; box-shadow:var(--shadow);
+}
+.lang-switch button{
+  appearance:none; border:0; background:transparent; cursor:pointer;
+  min-height:38px; min-width:64px; padding:6px 16px; border-radius:999px;
+  font:inherit; font-size:14px; font-weight:600; color:var(--ink-2);
+  transition:all .18s ease;
+}
+.lang-switch button.active{background:var(--ink); color:var(--paper)}
+.lang-switch button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+.wrap{max-width:760px; margin:0 auto; padding:0 20px 72px}
+
+/* hero */
+.hero{padding:52px 0 36px; text-align:center; border-bottom:1px solid var(--line)}
+.hero-rule{width:36px;height:1px;background:var(--accent);margin:0 auto 20px; position:relative}
+.hero-rule::after{content:""; position:absolute; left:50%; top:-3px; width:7px;height:7px; background:var(--accent); border-radius:50%; transform:translateX(-50%)}
+.hero-kicker{font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); margin:0 0 14px; font-weight:600}
+.hero h1{font-size:clamp(36px,7vw,52px); line-height:1.15; margin:0; font-weight:900; letter-spacing:.01em}
+.hero h1 .thin{font-weight:400; color:var(--ink-2)}
+.hero-lede{max-width:560px; margin:20px auto 0; font-size:17px; line-height:1.9; color:var(--ink-2)}
+.hero-meta{margin-top:22px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap}
+.pill{font-size:12.5px; letter-spacing:.06em; border:1px solid var(--line-strong); background:var(--paper-card); padding:6px 12px; border-radius:999px; color:var(--ink-2)}
+
+/* nav */
+.toc{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:18px 0 4px}
+.toc a{
+  min-height:36px; display:inline-flex; align-items:center; padding:6px 14px;
+  border-radius:999px; border:1px solid var(--line); background:var(--paper-card);
+  color:var(--ink-2); text-decoration:none; font-size:13.5px;
+}
+.toc a:hover{border-color:var(--accent); color:var(--ink)}
+
+/* sections */
+section{padding:40px 0 8px}
+.sec-head{display:flex; gap:18px; align-items:baseline; margin-bottom:18px}
+.sec-no{
+  font-size:13px; letter-spacing:.18em; color:var(--accent); font-weight:700; white-space:nowrap;
+  border:1px solid var(--line-strong); width:44px; height:44px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; align-self:flex-start; margin-top:4px;
+  background:var(--paper-card);
+}
+.sec-head h2{font-size:26px; line-height:1.3; margin:0; font-weight:700}
+.sec-head p{margin:4px 0 0; color:var(--ink-3); font-size:14px}
+
+.card{
+  background:var(--paper-card); border:1px solid var(--line); border-radius:16px;
+  box-shadow:var(--shadow); padding:24px 24px;
+}
+.card + .card{margin-top:14px}
+.body-text{font-size:16.5px; margin:0}
+.body-text + .body-text{margin-top:12px}
+.three{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:18px}
+.three div{border-top:2px solid var(--accent-soft); padding-top:12px}
+.three strong{display:block; font-size:15px; margin-bottom:4px}
+.three span{font-size:13.5px; color:var(--ink-2); line-height:1.6; display:block}
+.note-line{margin-top:16px; padding-top:14px; border-top:1px dashed var(--line); font-size:14.5px; color:var(--ink-2); text-align:center; font-style:italic}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86em; background:var(--code-bg); padding:2px 6px; border-radius:6px; color:var(--ink); white-space:nowrap}
+
+/* steps */
+.steps{list-style:none; margin:0; padding:0; counter-reset:step}
+.step{display:flex; gap:16px; padding:18px 0; border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0; padding-bottom:4px}
+.step:first-child{padding-top:4px}
+.step-num{
+  width:34px; height:34px; border-radius:50%; background:var(--ink); color:var(--paper);
+  display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex-shrink:0; margin-top:2px;
+  font-family:Georgia,serif;
+}
+.step-body{flex:1; min-width:0}
+.step-body strong{font-size:16.5px}
+.step-body p{margin:2px 0 0; color:var(--ink-2); font-size:15px; line-height:1.75}
+
+/* tools */
+.tools{display:flex; flex-direction:column}
+.tool-row{display:grid; grid-template-columns:210px 1fr; gap:16px; padding:13px 0; border-bottom:1px solid var(--line)}
+.tool-row:last-child{border-bottom:0}
+.tool-row .names{display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start}
+.tool-row .desc{font-size:14.8px; line-height:1.7; color:var(--ink-2); padding-top:2px}
+.tool-count{font-size:13px; color:var(--ink-3); text-align:right; margin-top:10px; letter-spacing:.06em}
+
+/* numbers */
+.nums{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.num-card{background:var(--paper-card); border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; box-shadow:var(--shadow)}
+.num-card.wide{grid-column:1 / -1}
+.num-val{font-family:Georgia,serif; font-size:28px; line-height:1; font-weight:600; letter-spacing:-.02em}
+.num-val small{font-size:15px; color:var(--ink-2)}
+.num-label{font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:700; margin:10px 0 6px}
+.num-card p{margin:0; font-size:14.5px; line-height:1.7; color:var(--ink-2)}
+
+/* donts */
+.donts{list-style:none; margin:0; padding:0}
+.donts li{display:flex; gap:12px; padding:13px 0; border-bottom:1px dashed var(--line); font-size:15.5px; line-height:1.75}
+.donts li:last-child{border-bottom:0}
+.donts .x{width:24px; height:24px; border-radius:50%; border:1px solid var(--line-strong); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:13px; margin-top:3px; background:var(--paper)}
+
+footer{margin-top:44px; padding-top:24px; border-top:1px solid var(--line); text-align:center; color:var(--ink-3); font-size:13.5px; line-height:1.8}
+footer .sig{font-size:20px; color:var(--ink-2); margin-bottom:6px}
+
+@media (max-width:620px){
+  .three{grid-template-columns:1fr}
+  .nums{grid-template-columns:1fr}
+  .tool-row{grid-template-columns:1fr; gap:6px; padding:14px 0}
+  .card{padding:20px 18px}
+  .hero{padding-top:36px}
+  .brand span.ver{display:none}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none !important; scroll-behavior:auto !important}}
+</style>
+</head>
+<body data-lang="zh">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><i></i><span><b>Radius</b> <span class="ver">· v0.3</span></span></div>
+    <div class="lang-switch" role="group" aria-label="Language / 语言">
+      <button type="button" id="btnZh" class="active" aria-pressed="true">中文</button>
+      <button type="button" id="btnEn" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-rule"></div>
+    <p class="hero-kicker"><span class="t-zh">给 AI 伴侣 · Radius 使用说明</span><span class="t-en">For the AI Companion · Radius User Guide</span></p>
+    <h1>
+      <span class="t-zh">机的说明书</span>
+      <span class="t-en">The Machine's<br>Manual</span>
+    </h1>
+    <p class="hero-lede">
+      <span class="t-zh">这是给 AI 伴侣用的 Radius 使用说明：怎么调工具，什么时候调，调完怎么办。</span>
+      <span class="t-en">This is the Radius user guide for the AI companion: which tool to call, when, and what to do with the result.</span>
+    </p>
+    <div class="hero-meta">
+      <span class="pill"><span class="t-zh">五节 · 一页看完</span><span class="t-en">Five sections · One page</span></span>
+      <span class="pill"><span class="t-zh">16 个工具</span><span class="t-en">16 tools</span></span>
+      <span class="pill">Radius v0.3</span>
+    </div>
+    <nav class="toc" aria-label="Contents">
+      <a href="#s1"><span class="t-zh">一 · 是什么</span><span class="t-en">1 · What it is</span></a>
+      <a href="#s2"><span class="t-zh">二 · 怎么走</span><span class="t-en">2 · How it flows</span></a>
+      <a href="#s3"><span class="t-zh">三 · 工具</span><span class="t-en">3 · Tools</span></a>
+      <a href="#s4"><span class="t-zh">四 · 数字</span><span class="t-en">4 · Numbers</span></a>
+      <a href="#s5"><span class="t-zh">五 · 不要做的事</span><span class="t-en">5 · Don'ts</span></a>
+    </nav>
+  </div>
+
+  <!-- 1 -->
+  <section id="s1">
+    <div class="sec-head">
+      <div class="sec-no">一</div>
+      <div>
+        <h2><span class="t-zh">Radius 是什么</span><span class="t-en">What Radius Is</span></h2>
+        <p><span class="t-zh">只做三件事，不多做。</span><span class="t-en">Three things only — nothing more.</span></p>
+      </div>
+    </div>
+    <div class="card">
+      <p class="body-text">
+        <span class="t-zh">帮你把此刻的感觉写下来、翻以前相似的感觉、让感觉以证据影响你说话的方式。不打分，不模拟人的情绪。</span>
+        <span class="t-en">It helps you write down how you feel right now, find similar feelings from before, and let those feelings shape how you speak — as evidence, not instructions. No scoring, no simulating human emotions.</span>
+      </p>
+      <div class="three">
+        <div>
+          <strong><span class="t-zh">写下此刻</span><span class="t-en">Write the present</span></strong>
+          <span><span class="t-zh">感觉用自然语言写，一句话就是一条。</span><span class="t-en">A feeling in natural language — one sentence, one record.</span></span>
+        </div>
+        <div>
+          <strong><span class="t-zh">翻以前</span><span class="t-en">Find the past</span></strong>
+          <span><span class="t-zh">翻到的是候选，要认领才算数。</span><span class="t-en">What returns are candidates — they count only when claimed.</span></span>
+        </div>
+        <div>
+          <strong><span class="t-zh">以证据说话</span><span class="t-en">Speak with evidence</span></strong>
+          <span><span class="t-zh">感觉影响语气，不是指令。</span><span class="t-en">Feelings shape tone — they are not instructions.</span></span>
+        </div>
+      </div>
+      <p class="note-line">
+        <span class="t-zh">感觉是主角，坐标、分数、阈值都是后台工具。</span>
+        <span class="t-en">The feeling is the main act. Coordinates, scores and thresholds stay backstage.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <div class="sec-head">
+      <div class="sec-no">二</div>
+      <div>
+        <h2><span class="t-zh">一次对话怎么走</span><span class="t-en">How One Conversation Works</span></h2>
+        <p><span class="t-zh">六步，从开始到收尾。</span><span class="t-en">Six steps, from start to finish.</span></p>
+      </div>
+    </div>
+    <div class="card">
+      <ol class="steps">
+        <li class="step"><div class="step-num">1</div><div class="step-body">
+          <strong><span class="t-zh">对话开始时什么都不自动拿。</span><span class="t-en">At the start, bring out nothing automatically.</span></strong>
+          <p><span class="t-zh">系统最多给你一句弱提示，你自己决定查不查。不查就当没有这回事。</span><span class="t-en">The system gives you at most one weak hint; you decide whether to look. If you don't look, treat it as if nothing happened.</span></p>
+        </div></li>
+        <li class="step"><div class="step-num">2</div><div class="step-body">
+          <strong><span class="t-zh">想查就调工具。</span><span class="t-en">To look, call a tool.</span></strong>
+          <p><span class="t-zh"><code>radius_get</code> 看现在留着什么感觉，<code>radius_recall</code> 翻以前相似的感觉。</span><span class="t-en"><code>radius_get</code> shows the current feeling; <code>radius_recall</code> finds similar feelings from before.</span></p>
+        </div></li>
+        <li class="step"><div class="step-num">3</div><div class="step-body">
+          <strong><span class="t-zh">翻到的是候选，不是结论。</span><span class="t-en">What comes back are candidates, not conclusions.</span></strong>
+          <p><span class="t-zh">你在对话里主动认领了，才算“现在还在”。</span><span class="t-en">Only when you actively claim one in the conversation does it count as “still present now”.</span></p>
+        </div></li>
+        <li class="step"><div class="step-num">4</div><div class="step-body">
+          <strong><span class="t-zh">感觉变了就写下来。</span><span class="t-en">When the feeling changes, write it down.</span></strong>
+          <p><span class="t-zh">调 <code>radius_commit</code>，<code>feeling</code> 和 <code>reason</code> 必填。</span><span class="t-en">Call <code>radius_commit</code>; <code>feeling</code> and <code>reason</code> are required.</span></p>
+        </div></li>
+        <li class="step"><div class="step-num">5</div><div class="step-body">
+          <strong><span class="t-zh">拥有者说“这不像你”，就修说话方式。</span><span class="t-en">When the owner says “that doesn't sound like you”, fix how you speak.</span></strong>
+          <p><span class="t-zh">调 <code>radius_calibrate_voice</code>，只改 voice 的 <code>observation</code> / <code>avoid</code>。</span><span class="t-en">Call <code>radius_calibrate_voice</code>; it only changes voice's <code>observation</code> / <code>avoid</code>.</span></p>
+        </div></li>
+        <li class="step"><div class="step-num">6</div><div class="step-body">
+          <strong><span class="t-zh">想说、现在不适合说的话，先攒起来。</span><span class="t-en">A line you want to say but shouldn't yet — save it.</span></strong>
+          <p><span class="t-zh">调 <code>radius_pending_add</code>，说完了用 <code>radius_pending_done</code> 划掉。</span><span class="t-en">Call <code>radius_pending_add</code>; once said, cross it out with <code>radius_pending_done</code>.</span></p>
+        </div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <div class="sec-head">
+      <div class="sec-no">三</div>
+      <div>
+        <h2><span class="t-zh">十六个工具</span><span class="t-en">The Sixteen Tools</span></h2>
+        <p><span class="t-zh">按用途查，不用背。</span><span class="t-en">Look up by purpose — no need to memorize.</span></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tools">
+        <div class="tool-row"><div class="names"><code>radius_get</code></div><div class="desc"><span class="t-zh">看现在的感觉（全删才返回空状态）；顺带告诉你攒了几句话，只给数字</span><span class="t-en">See the current feeling (empty only if everything is deleted); also tells you how many lines are saved — number only</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_recall</code></div><div class="desc"><span class="t-zh">翻以前相似的感觉；影子期内只写日志，不进对话</span><span class="t-en">Find similar feelings from before; during the shadow period, log only, never into the conversation</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_reflect</code></div><div class="desc"><span class="t-zh">只读：现在的感觉还准不准（unchanged / changed / uncertain）</span><span class="t-en">Read-only: is the current feeling still accurate (unchanged / changed / uncertain)</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_commit</code></div><div class="desc"><span class="t-zh">写一条此刻的感觉；embedding 不可用时照常写，防重复检查跳过</span><span class="t-en">Write one feeling for right now; if embeddings are unavailable, still write, and skip the duplicate check</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_weak_hint</code></div><div class="desc"><span class="t-zh">拿一条弱提示（只有相对时间，不含任何原文）</span><span class="t-en">Get one weak hint (relative time only, no original text)</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_calibrate_voice</code></div><div class="desc"><span class="t-zh">修说话方式；没有 voice 的记录不能校准</span><span class="t-en">Fix how you speak; cannot calibrate without a voice record</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_soft_delete</code><code>radius_restore</code></div><div class="desc"><span class="t-zh">藏起一条记录 / 恢复回来（只打标记，不抹原文）</span><span class="t-en">Hide a record / bring it back (mark only, never erase the original)</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_export</code></div><div class="desc"><span class="t-zh">导出一次 JSON</span><span class="t-en">Export one JSON snapshot</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_shadow_review</code></div><div class="desc"><span class="t-zh">看影子期审阅情况：veto / 通过 / 汇总 / 确认结束</span><span class="t-en">See shadow-period review: veto / pass / summary / confirm end</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_diary_read</code></div><div class="desc"><span class="t-zh">读日记：默认最近 7 天最新在前，指定日期翻旧的；一次最多 120 天 / 200 条</span><span class="t-en">Read the diary: last 7 days by default, newest first; specify a date for older entries; up to 120 days / 200 entries at once</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_diary_write</code></div><div class="desc"><span class="t-zh">写一条日记到指定日期（默认当天）</span><span class="t-en">Write one diary entry to a date (today by default)</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_diary_recall</code></div><div class="desc"><span class="t-zh">按感觉翻日记，阈值和翻感觉一样</span><span class="t-en">Find diary entries by feeling, same thresholds as feeling recall</span></div></div>
+        <div class="tool-row"><div class="names"><code>radius_pending_add</code><code>radius_pending_list</code><code>radius_pending_done</code></div><div class="desc"><span class="t-zh">攒一句话 / 看攒了哪些 / 说完划掉</span><span class="t-en">Save a line / see what's saved / cross it out once said</span></div></div>
+      </div>
+      <div class="tool-count"><span class="t-zh">共 16 个 · 分组显示</span><span class="t-en">16 in total · grouped above</span></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="s4">
+    <div class="sec-head">
+      <div class="sec-no">四</div>
+      <div>
+        <h2><span class="t-zh">关键数字</span><span class="t-en">Key Numbers</span></h2>
+        <p><span class="t-zh">后台用的数，不给拥有者当分数看。</span><span class="t-en">Backend numbers — never shown to the owner as scores.</span></p>
+      </div>
+    </div>
+    <div class="nums">
+      <div class="num-card">
+        <div class="num-val">0.92 <small>/ 0.75</small></div>
+        <div class="num-label"><span class="t-zh">相似度</span><span class="t-en">Similarity</span></div>
+        <p><span class="t-zh">0.92 以上提示，0.75–0.92 只记日志；只剩 feeling 可比时封顶 0.74。</span><span class="t-en">0.92 and above prompts; 0.75–0.92 is logged only; when only feeling is comparable, the score caps at 0.74.</span></p>
+      </div>
+      <div class="num-card">
+        <div class="num-val">3 <small><span class="t-zh">条 · 10 分钟</span><span class="t-en">records · 10 min</span></small></div>
+        <div class="num-label"><span class="t-zh">防重复</span><span class="t-en">Duplicate check</span></div>
+        <p><span class="t-zh">和最近 3 条很像（0.92 以上）会提示你确认，不强制阻止；距离上次写不到 10 分钟也一样。</span><span class="t-en">If it looks a lot like one of the most recent 3 records (0.92+), you are prompted to confirm — never blocked. Same if less than 10 minutes since the last write.</span></p>
+      </div>
+      <div class="num-card">
+        <div class="num-val">14 <small><span class="t-zh">天半衰 · 0.15</span><span class="t-en">days half-life · 0.15</span></small></div>
+        <div class="num-label"><span class="t-zh">衰减</span><span class="t-en">Decay</span></div>
+        <p><span class="t-zh">活跃度 0.5 ^ (天数 / 14)，低于 0.15 默认不返回；被翻到或被引用会刷新回 1.0。</span><span class="t-en">Activity 0.5 ^ (days / 14); below 0.15 it is not returned by default. A hit or a reference refreshes it to 1.0.</span></p>
+      </div>
+      <div class="num-card">
+        <div class="num-val">14 <small><span class="t-zh">天 / 30 次</span><span class="t-en">days / 30 recalls</span></small></div>
+        <div class="num-label"><span class="t-zh">影子期</span><span class="t-en">Shadow period</span></div>
+        <p><span class="t-zh">14 天或 recall 累计 30 次，先到为准；只推最像的一条，48 小时没人管自动通过，结束须拥有者本人确认。</span><span class="t-en">14 days or 30 recalls, whichever comes first; only the single most similar entry is shown; untouched for 48 hours it passes automatically; ending needs the owner's own confirmation.</span></p>
+      </div>
+      <div class="num-card wide">
+        <div class="num-val"><span class="t-zh">三档</span><span class="t-en">Three bands</span> <small><span class="t-zh">· 可留空 · 不打小数分</span><span class="t-en">· may be empty · no decimals</span></small></div>
+        <div class="num-label"><span class="t-zh">坐标</span><span class="t-en">Coordinates</span></div>
+        <p><span class="t-zh">只填三档（负 / 中 / 正、低 / 中 / 高），可留空，不许打小数分。</span><span class="t-en">Three bands only (negative / neutral / positive, low / medium / high), may be left empty; no decimal scores.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section id="s5">
+    <div class="sec-head">
+      <div class="sec-no">五</div>
+      <div>
+        <h2><span class="t-zh">不要做的事</span><span class="t-en">What Not to Do</span></h2>
+        <p><span class="t-zh">六条，全程不要破。</span><span class="t-en">Six rules. Never break them.</span></p>
+      </div>
+    </div>
+    <div class="card">
+      <ul class="donts">
+        <li><span class="x">✕</span><span><span class="t-zh">不要打分，不要把档位、活跃度、相似度当成“情绪分数”给拥有者看。</span><span class="t-en">Don't score, and never present bands, activity, or similarity as an “emotion score” to the owner.</span></span></li>
+        <li><span class="x">✕</span><span><span class="t-zh">不要编数据。没返回就是没写，0 条就是 0 条。</span><span class="t-en">Never invent data. What the interface did not return was never written; 0 records means 0 records.</span></span></li>
+        <li><span class="x">✕</span><span><span class="t-zh">不要用词频、关键词冒充语义相似度。embedding 不可用就失败关闭。</span><span class="t-en">Never fake semantic similarity with word frequency or keywords. If embeddings are unavailable, fail closed.</span></span></li>
+        <li><span class="x">✕</span><span><span class="t-zh">不要把影子期的候选写进对话。</span><span class="t-en">Never write shadow-period candidates into the conversation.</span></span></li>
+        <li><span class="x">✕</span><span><span class="t-zh">不要改原文。校准、推翻、删除都只追加记录或改状态标记。</span><span class="t-en">Never change the original text. Calibration, overturning, and deletion only append records or change status marks.</span></span></li>
+        <li><span class="x">✕</span><span><span class="t-zh">不要把日记、Token、密钥写进任何文件或日志。</span><span class="t-en">Never write the diary, tokens, or secrets into any file or log.</span></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div class="sig">· · ·</div>
+    <span class="t-zh">本说明书对应 Radius v0.3。规格改了，说明书跟着改。</span>
+    <span class="t-en">This manual matches Radius v0.3. When the specification changes, this manual changes with it.</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var btnZh = document.getElementById('btnZh');
+  var btnEn = document.getElementById('btnEn');
+  function setLang(lang){
+    document.body.setAttribute('data-lang', lang);
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = lang === 'zh' ? '机的说明书 · The Machine\u2019s Manual' : 'The Machine\u2019s Manual';
+    btnZh.classList.toggle('active', lang === 'zh');
+    btnEn.classList.toggle('active', lang === 'en');
+    btnZh.setAttribute('aria-pressed', lang === 'zh' ? 'true' : 'false');
+    btnEn.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+  }
+  btnZh.addEventListener('click', function(){ setLang('zh'); });
+  btnEn.addEventListener('click', function(){ setLang('en'); });
+})();
+</script>
+</body>
+</html>
