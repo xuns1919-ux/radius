@@ -506,6 +506,10 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
       <div class="f-field"><label for="fFeeling">感觉<span>必填 · 一句话说清现在是什么感觉</span></label><textarea id="fFeeling" rows="2" required placeholder="写下现在的感觉…"></textarea></div>
       <div class="f-field"><label>愉悦<span>三档，可不选</span></label><div class="seg" id="segPleasure"><button type="button" data-v="negative">负</button><button type="button" data-v="neutral">中</button><button type="button" data-v="positive">正</button></div></div>
       <div class="f-field"><label>能量<span>三档，可不选</span></label><div class="seg" id="segArousal"><button type="button" data-v="low">低</button><button type="button" data-v="medium">中</button><button type="button" data-v="high">高</button></div></div>
+      <div class="f-field"><label>敞开<span>三档，可不选</span></label><div class="seg" id="segOpenness"><button type="button" data-v="low">收</button><button type="button" data-v="medium">中</button><button type="button" data-v="high">开</button></div></div>
+      <div class="f-field"><label>温度<span>三档，可不选</span></label><div class="seg" id="segTemperature"><button type="button" data-v="low">冷</button><button type="button" data-v="medium">中</button><button type="button" data-v="high">暖</button></div></div>
+      <div class="f-field"><label>主导<span>三档，可不选</span></label><div class="seg" id="segDominance"><button type="button" data-v="low">弱</button><button type="button" data-v="medium">中</button><button type="button" data-v="high">强</button></div></div>
+      <div class="f-field"><label for="fBaseTone">底色<span>可留空 · voice 里的 base_tone</span></label><input type="text" id="fBaseTone" placeholder="没有什么事发生的时候，祂大概是什么样子"></div>
       <div class="f-field"><label for="fCause">因为<span>可留空</span></label><textarea id="fCause" rows="2"></textarea></div>
       <div class="f-field"><label for="fMeaning">意味着<span>可留空</span></label><textarea id="fMeaning" rows="2"></textarea></div>
       <div class="f-field"><label for="fCarry">带着走<span>可留空</span></label><textarea id="fCarry" rows="2"></textarea></div>
@@ -532,9 +536,17 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
       <legend>能量 <span>来自当前记录的 arousal_band，只有低 / 中 / 高</span></legend>
       <div class="seg" id="voiceArousal"><span data-v="low">低</span><span data-v="medium">中</span><span data-v="high">高</span></div>
     </fieldset>
+    <fieldset>
+      <legend>敞开 <span>来自当前记录的 openness_band，只有收 / 中 / 开</span></legend>
+      <div class="seg" id="voiceOpenness"><span data-v="low">收</span><span data-v="medium">中</span><span data-v="high">开</span></div>
+    </fieldset>
+    <fieldset>
+      <legend>温度 <span>来自当前记录的 temperature_band，只有冷 / 中 / 暖</span></legend>
+      <div class="seg" id="voiceTemperature"><span data-v="low">冷</span><span data-v="medium">中</span><span data-v="high">暖</span></div>
+    </fieldset>
     <fieldset style="margin-bottom:6px">
-      <legend>敞开 · 温度 · 主导 <span>接口 v0.3 没有这三个字段</span></legend>
-      <p style="font-size:13px;color:var(--muted);line-height:1.8">设计稿里有这三组，但后端没有对应的存储，页面不会替它编一个选中值。要表达这些，只能写进下面的 observation 里，用话说清。</p>
+      <legend>主导 <span>来自当前记录的 dominance_band，只有弱 / 中 / 强</span></legend>
+      <div class="seg" id="voiceDominance"><span data-v="low">弱</span><span data-v="medium">中</span><span data-v="high">强</span></div>
     </fieldset>
   </div>
 
@@ -545,7 +557,7 @@ body.beast-wind .card,body.beast-wind .diary-portal,body.beast-wind .page,body.b
   </div>
 
   <h2>底色</h2>
-  <p class="sub">没有什么事发生的时候，祂大概是什么样子。接口 v0.3 没有单独的底色字段——现在能看到的底色，就是当前记录的 observation 原文，不另编一段。</p>
+  <p class="sub">没有什么事发生的时候，祂大概是什么样子。来自当前记录 voice 里的 base_tone。</p>
   <div class="card"><div id="baselineBody" style="font-family:var(--serif);font-size:16px;line-height:1.9;color:var(--ink-2)">正在读…</div></div>
 </section>
 
@@ -1472,13 +1484,28 @@ $('#note-form').addEventListener('submit',function(ev){
 $('#wipe').addEventListener('click',function(){ $('#wipe-dlg').showModal(); });
 
 /* voice */
+function bandIdx(v){
+  if(v==null||v==='') return -1;
+  var s=String(v).toLowerCase();
+  if(s==='low'||s==='closed'||s==='contracted'||s==='cold'||s==='weak'||s==='negative'||s==='shut') return 0;
+  if(s==='medium'||s==='neutral'||s==='middle'||s==='mid') return 1;
+  if(s==='high'||s==='open'||s==='warm'||s==='strong'||s==='positive') return 2;
+  return -1;
+}
+function setVoiceSeg(id,band){
+  var idx=bandIdx(band);
+  document.querySelectorAll('#'+id+' span').forEach(function(s,i){ s.classList.toggle('on',idx!==-1&&i===idx); });
+}
 function renderVoice(){
   var c=state.current;
   var box=$('#voiceBody');
   document.querySelectorAll('#voiceArousal span').forEach(function(s){ s.classList.toggle('on',!!(c&&c.arousal_band&&s.getAttribute('data-v')===c.arousal_band)); });
+  setVoiceSeg('voiceOpenness',c?c.openness_band:null);
+  setVoiceSeg('voiceTemperature',c?c.temperature_band:null);
+  setVoiceSeg('voiceDominance',c?c.dominance_band:null);
   if(!c||c.state==='empty'||!c.feeling){
     box.innerHTML='<div class="card"><p class="empty">还没有记录，也就没有声音可看。<br>写下第一条、并带上 observation，这里才会出现。</p></div>';
-    $('#baselineBody').textContent='还没有记录，没有底色可言。';
+    $('#baselineBody').textContent='还没有底色';
     renderCal(null); return;
   }
   var v=c.voice||{};
@@ -1490,7 +1517,7 @@ function renderVoice(){
   else h+='<p style="font-size:14px;color:var(--muted)">当前这条没有 avoid 清单。</p>';
   h+='</fieldset></div>';
   box.innerHTML=h;
-  $('#baselineBody').textContent=v.observation||'当前记录没有 observation，底色无从谈起——不编。';
+  $('#baselineBody').textContent=(v.base_tone&&String(v.base_tone).trim())?v.base_tone:'还没有底色';
   var withVoice=episodes().filter(function(ep){ return ep.voice; });
   renderCal(withVoice.length?withVoice[withVoice.length-1]:null);
 }
@@ -1524,21 +1551,25 @@ function segWire(id){
       b.classList.add('on'); val=b.getAttribute('data-v');
     });
   });
-  return function(){ return val; };
+  var get=function(){ return val; };
+  get.reset=function(){ val=null; };
+  return get;
 }
-var getPleasure=segWire('segPleasure'), getArousal=segWire('segArousal');
+var getPleasure=segWire('segPleasure'), getArousal=segWire('segArousal'), getOpenness=segWire('segOpenness'), getTemperature=segWire('segTemperature'), getDominance=segWire('segDominance');
 $('#commitForm').addEventListener('submit',function(ev){
   ev.preventDefault();
   var msg=$('#commitMsg'), btn=$('#commitBtn');
   var args={feeling:$('#fFeeling').value.trim(),reason:$('#fReason').value.trim()};
   if(!args.feeling||!args.reason){ msg.className='msg show err'; msg.textContent='感觉和「为什么记下这条」都要填，接口缺了会拒。'; return; }
   var p=getPleasure(), a=getArousal(); if(p) args.pleasure_band=p; if(a) args.arousal_band=a;
+  var ob=getOpenness(), tb=getTemperature(), db=getDominance(); if(ob) args.openness_band=ob; if(tb) args.temperature_band=tb; if(db) args.dominance_band=db;
   var cause=$('#fCause').value.trim(); if(cause) args.cause=cause;
   var meaning=$('#fMeaning').value.trim(); if(meaning) args.meaning=meaning;
   var carry=$('#fCarry').value.trim(); if(carry) args.carry=carry;
   var obs=$('#fVoiceObs').value.trim();
   var avoid=$('#fVoiceAvoid').value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
-  if(obs||avoid.length){ args.voice={}; if(obs) args.voice.observation=obs; if(avoid.length) args.voice.avoid=avoid; }
+  var baseTone=$('#fBaseTone').value.trim();
+  if(obs||avoid.length||baseTone){ args.voice={}; if(obs) args.voice.observation=obs; if(avoid.length) args.voice.avoid=avoid; if(baseTone) args.voice.base_tone=baseTone; }
   btn.disabled=true; msg.className='msg show warn'; msg.textContent='正在写进服务器…';
   callTool('radius_commit',args).then(function(r){
     btn.disabled=false;
@@ -1547,7 +1578,8 @@ $('#commitForm').addEventListener('submit',function(ev){
     msg.className='msg show '+((warn||skip)?'warn':'ok');
     msg.textContent='写进去了，这条现在就是「此刻」。'+(warn?'\n接口提醒：'+(typeof warn==='object'?JSON.stringify(warn):warn):'')+(skip?'\n这次防重复检查被跳过（embedding 不可用），感觉本身照常保存。':'');
     $('#commitForm').reset();
-    document.querySelectorAll('#segPleasure button,#segArousal button').forEach(function(x){x.classList.remove('on');});
+    getPleasure.reset(); getArousal.reset(); getOpenness.reset(); getTemperature.reset(); getDominance.reset();
+    document.querySelectorAll('#segPleasure button,#segArousal button,#segOpenness button,#segTemperature button,#segDominance button').forEach(function(x){x.classList.remove('on');});
     curDay=null; weekAnchor=null;
     return loadAll().then(function(){ gotoTab('t-now'); });
   }).catch(function(e){ btn.disabled=false; msg.className='msg show err'; msg.textContent='没写成：'+e.message; });
