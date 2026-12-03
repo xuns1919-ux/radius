@@ -7,7 +7,7 @@
 [![CI](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml/badge.svg)](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3.12.0/)
-[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue.svg)](VERSION)
+[![Version 0.4.1](https://img.shields.io/badge/version-0.4.1-blue.svg)](VERSION)
 
 自托管的 AI 情绪连续层 · Python + MCP · MIT 开源
 
@@ -15,7 +15,7 @@
 
 不打分，不套量表，不模拟人类情绪。
 
-[快速开始](#十分钟跑起来) · [三件事](#它只做三件事) · [关键规则](#关键规则一页看完) · [工具](#工具清单16-个) · [两把钥匙](#两把钥匙--授权) · [日记](#日记两种后端一套接口) · [部署](#部署) · [文档](#文档) · [常见问题](#常见问题)
+[快速开始](#十分钟跑起来) · [三件事](#它只做三件事) · [关键规则](#关键规则一页看完) · [工具](#工具清单16-个) · [两把钥匙](#两把钥匙--授权) · [日记](#日记两种后端一套接口) · [部署](#部署) · [前端](#网页前端) · [文档](#文档) · [常见问题](#常见问题)
 
 ---
 
@@ -284,6 +284,27 @@ embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_A
 
 ---
 
+## 🌐 网页前端
+
+Radius 有一个现成的网页前端：五页（此刻、时间线、日记、声音、钥匙），纸墨风。
+它只有一个静态文件 `frontend/index.html`，自己没有后端，打开之后在页面里
+填实例地址和钥匙，现调你服务器上的 MCP 接口。数据只来自你填的那个实例，
+页面里没有任何示例数据。
+
+托管方法和 Ombre Brain 那套一样：nginx 挂在自己的域名上，443 加证书，
+静态文件直接由 nginx 供出来。完整的步骤见 `docs/hosting.md`：
+
+- 把 `frontend/` 放到服务器上（例如 `/var/www/radius`）。
+- nginx 配一个域名：80 转 443，443 配证书，`root` 指到放文件的目录，
+  再加一个 `location = /radius-mcp` 代理到本机 28102，只对它开跨域。
+- `certbot --nginx -d 你的域名` 拿证书，`nginx -t && systemctl reload nginx`。
+- 打开页面，实例地址填 `https://你的域名/radius-mcp`，登录卡贴主钥匙，
+  钥匙页另外一格贴机的钥匙。
+
+钥匙只存这个浏览器，下次打开不用再贴；换浏览器或点了“退出”要重新贴。
+
+---
+
 ## 📚 文档
 
 | 文件 | 是什么 |
@@ -294,6 +315,8 @@ embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_A
 | `HANDOVER.md` | Claude Code 交接包 |
 | `ACCEPTANCE.md` | 18 项验收 |
 | `CHANGELOG.md` | 改动记录 |
+| `frontend/index.html` | 网页前端（此刻、时间线、日记、声音、钥匙），只有一个静态文件，自己没有后端 |
+| `docs/hosting.md` | 网页前端怎么挂到自己的域名上（nginx + 证书，照 Ombre Brain 的做法） |
 | `DEPLOY-0.4.0.md` | 0.4.0 升级已有实例的部署计划（只给实例拥有者看，按步骤做） |
 | `VERSION` | 当前版本号（`python3 -m src.cli version` 也能看） |
 | `config.json` | 全部可调数字（阈值、权重、embedding、衰减、影子期） |
