@@ -25,6 +25,9 @@ def effective_voice(episode: dict) -> dict | None:
         return {
             "observation": latest["revised"]["observation"],
             "avoid": list(latest["revised"]["avoid"]),
+            # Calibrations only revise observation / avoid; base_tone is
+            # not calibrated and always comes from the original voice.
+            "base_tone": voice.get("base_tone"),
             "source_episode_id": episode["id"],
             "calibrated_by": latest.get("calibrated_by"),
             "calibrated_at": latest.get("calibrated_at"),
@@ -32,6 +35,7 @@ def effective_voice(episode: dict) -> dict | None:
     return {
         "observation": voice.get("observation"),
         "avoid": list(voice.get("avoid") or []),
+        "base_tone": voice.get("base_tone"),
         "source_episode_id": episode["id"],
         "calibrated_by": voice.get("calibrated_by"),
         "calibrated_at": voice.get("calibrated_at"),

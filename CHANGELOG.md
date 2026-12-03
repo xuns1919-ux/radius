@@ -1,5 +1,24 @@
 # CHANGELOG — Radius v0.3
 
+## 0.4.2 — 2026-12-03 — 声音页三组分段 + 底色落到后端
+
+声音页的“敞开 · 温度 · 主导”和“底色”以前只是占位，后端没有字段。
+现在后端有了，页面可以直接存、直接读，不用再写“接口没有这个字段”。
+
+- Episode 层新增三个 band，与 `pleasure_band` / `arousal_band` 同一个模式：
+  `openness_band`（收 / 中 / 开）、`temperature_band`（冷 / 中 / 暖）、
+  `dominance_band`（弱 / 中 / 强）。可选、三档、可留空、不设默认值、
+  不接受 float；只做后台分组参考，不参与 recall 排序、不进弱提示、不校准。
+  `radius_commit` 接受这三个可选字段；`radius_get` / `radius_export` /
+  commit 返回里与 pleasure_band / arousal_band 一起返回；旧数据缺失时
+  返回空，不补默认值。
+- voice 对象里新增可选字符串 `base_tone`（没有什么事发生的时候，
+  祂大概是什么样子），与 observation / avoid 并列；随 voice 一起存、
+  recall 认领后一起带出；校准仍只改 observation 和 avoid，不碰 base_tone。
+- 规格书升到 v0.4.2（2.1、2.3、3.4、第五节、第八节、第十三节），验收
+  新增第 19–21 项，第 1–18 项语义不变；216 个测试全过（204 个原有 + 12 个新增）。
+- 本版只改后端和规格，前端没动。
+
 ## 0.4.1 — 2026-12-03 — 网页前端进仓库
 
 开源项目现在是个完整的东西：后端 MCP + 能挂在自己域名上的前端网站，

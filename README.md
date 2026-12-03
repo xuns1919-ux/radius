@@ -7,7 +7,7 @@
 [![CI](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml/badge.svg)](https://github.com/xuns1919-ux/radius/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3.12.0/)
-[![Version 0.4.1](https://img.shields.io/badge/version-0.4.1-blue.svg)](VERSION)
+[![Version 0.4.2](https://img.shields.io/badge/version-0.4.2-blue.svg)](VERSION)
 
 自托管的 AI 情绪连续层 · Python + MCP · MIT 开源
 
@@ -36,7 +36,7 @@
 ```bash
 git clone https://github.com/xuns1919-ux/radius.git
 cd radius
-python3 -m unittest discover -s tests   # 全部测试（含 18 项验收），先跑通再部署
+python3 -m unittest discover -s tests   # 全部测试（含 21 项验收），先跑通再部署
 ```
 
 无第三方依赖，Python 3.12+，标准库即可。数据存在 `data/`（JSON 文件），记得别把 `data/` 提交进仓库。
@@ -277,7 +277,7 @@ python3 -m src.cli export     # 导出 JSON 到 data/export.json
 python3 -m src.cli auth list   # 看已发的 OAuth 授权（不列令牌原文）
 python3 -m src.cli auth revoke --grant <id>   # 撤销一次授权，令牌立刻失效
 python3 -m src.cli version    # 当前版本号
-python3 -m unittest discover -s tests   # 全部测试（含 18 项验收）
+python3 -m unittest discover -s tests   # 全部测试（含 21 项验收）
 ```
 
 embedding 从服务器环境变量读（`SELF_STATE_FEELING_EMBEDDING_URL` / `_API_KEY`，从 `RADIUS_ENV_FILE` 指定的环境变量文件读，默认 `/etc/radius.env`），`config.json` 里只写 model / provider，绝不写 URL / Key。

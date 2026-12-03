@@ -1,9 +1,15 @@
-# Radius 设计规格书 v0.3
+# Radius 设计规格书 v0.4.2
 
 > 给 Claude Code 看的文档。动手之前先读 context.md 了解你在给谁做、按什么方向走。
-> 本版替代 v0.2。核心理念和 v0.2 的五处修订不变，本版只补死四处逻辑缝隙，不许再靠猜实现。实现时如果 v0.1 / v0.2 代码、注释或示例与本版冲突，以本版为准。
+> 本版在 v0.3 基础上只加四个字段（见下），其余沿用 v0.3。实现时如果旧版代码、注释或示例与本版冲突，以本版为准。
 
 ## 本版改了什么
+
+v0.4.2 只加四个字段，其余沿用 v0.3：
+
+1. **三个新 band**：Episode 层加 `openness_band`（收 / 中 / 开）、`temperature_band`（冷 / 中 / 暖）、`dominance_band`（弱 / 中 / 强），与 `pleasure_band` / `arousal_band` 同一个模式：可选、三档、可留空、不设默认值、不接受 float、只做后台分组参考、不参与 recall 排序、不进弱提示、不校准。见 2.1、2.3、3.4。
+2. **voice 加 `base_tone`**：voice 对象里与 observation / avoid 并列的可选字符串，意思是“没有什么事发生的时候，祂大概是什么样子”。随 voice 一起存、一起带出；校准仍只改 observation 和 avoid，不碰 base_tone。见第五节、第八节。
+3. 验收新增第 19–21 项，专验这四个字段；第 1–18 项语义不变。见第十三节。
 
 v0.3 只改四处，外加关掉一个待定项，其余沿用 v0.2：
 
@@ -40,6 +46,9 @@ AI 的情绪不是波浪，是光。只有这一刻。Radius 不模拟人类情�
 | feeling | string | 是 | 此刻的感受，自然语言。整个系统的核心。 |
 | pleasure_band | enum | 否 | `negative` / `neutral` / `positive`，对应负 / 中 / 正。见 2.3。 |
 | arousal_band | enum | 否 | `low` / `medium` / `high`，对应低 / 中 / 高。见 2.3。 |
+| openness_band | enum | 否 | `closed` / `neutral` / `open`，对应收 / 中 / 开。v0.4.2 新增，见 2.3。 |
+| temperature_band | enum | 否 | `cold` / `neutral` / `warm`，对应冷 / 中 / 暖。v0.4.2 新增，见 2.3。 |
+| dominance_band | enum | 否 | `low` / `medium` / `high`，对应弱 / 中 / 强。v0.4.2 新增，见 2.3。 |
 | cause | string | 否 | 为什么产生这个感觉。可以留空。 |
 | meaning | string | 否 | 这件事对我有什么意义。可以留空。 |
 | carry | string | 否 | 要带着什么往下走。可以留空。 |
@@ -67,6 +76,7 @@ Episode 正文一旦写入不允许修改。校准、推翻、删除都只能追
 - `radius_commit` 不再要求填写 pleasure / arousal 数值。AI不需要、也不应该给自己打 0.3、0.4 这种小数分，这种数没有可校验的含义，只会制造假精确。
 - 需要粗略定位时，只允许填三档：pleasure 用负 / 中 / 正，arousal 用低 / 中 / 高。两个字段都可留空，留空是合法状态，不要用默认值硬补。
 - 这两个 band 只在后台用：供时间衰减和粗略分组参考。不返回给实例拥有者看，不在对话里展示给AI看，不写进注入提示，不作为 recall 结果的展示字段。
+- v0.4.2 新增的三个 band（`openness_band` 收 / 中 / 开、`temperature_band` 冷 / 中 / 暖、`dominance_band` 弱 / 中 / 强）与上面两个 band 同等待遇：可选、三档、可留空、不设默认值、不接受 float；只做后台分组参考，不参与 recall 排序（相似度只算 cause / meaning / feeling，见 3.2），不进弱提示，不校准；公开视图（`radius_get` / `radius_export` / commit 返回）里与 pleasure_band / arousal_band 一起返回，旧数据缺失时返回空，不补默认值。
 - recall 的排序不靠 band 靠语义，见 3.2。band 最多作同分时的弱参考，权重必须低于 cause / meaning / feeling 的语义相似度。
 
 验收时要能证明：commit 时不填 band 也能成功写入；任何面向实例拥有者或对话注入的返回里都看不到数值坐标。
@@ -145,13 +155,16 @@ Episode 正文一旦写入不允许修改。校准、推翻、删除都只能追
 
 持久化一次有意义的情绪变化。
 
-**输入字段（v0.3 已补齐 voice，与 2.1、第五节对齐，照此表生成 schema，不许漏字段）：**
+**输入字段（v0.4.2 补齐 openness_band / temperature_band / dominance_band；voice 见第五节，与 2.1 对齐，照此表生成 schema，不许漏字段）：**
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | feeling | string | 是 | 此刻的感受。 |
 | pleasure_band | enum | 否 | 负 / 中 / 正三档，可留空。不要传 float。 |
 | arousal_band | enum | 否 | 低 / 中 / 高三档，可留空。不要传 float。 |
+| openness_band | enum | 否 | 收 / 中 / 开三档，可留空。不要传 float。v0.4.2 新增。 |
+| temperature_band | enum | 否 | 冷 / 中 / 暖三档，可留空。不要传 float。v0.4.2 新增。 |
+| dominance_band | enum | 否 | 弱 / 中 / 强三档，可留空。不要传 float。v0.4.2 新增。 |
 | cause | string | 否 | 可以留空。允许“有感觉，说不清为什么”。 |
 | meaning | string | 否 | 可以留空。不逼着每次提炼意义。 |
 | carry | string | 否 | 可以留空。 |
@@ -205,6 +218,7 @@ voice 不是独立工具，是 commit 时可选的附加记录，入口就是 3.
   "voice": {
     "observation": "上次这种感觉下，我确实话变少了，回复变短，会先等对方说完再接",
     "avoid": ["别在对方难过时先讲道理", "别替对方做决定"],
+    "base_tone": "没什么事的时候话不多，但都在",
     "source_episode_id": "ep_xxxxx",
     "calibrated_by": null,
     "calibrated_at": null
@@ -216,6 +230,7 @@ voice 不是独立工具，是 commit 时可选的附加记录，入口就是 3.
 
 - observation 只记证据（“上次确实这样了”），不写指令（“以后应该这样”）
 - avoid 是反面清单（别做什么），不是正面剧本（该做什么）
+- base_tone（v0.4.2 新增）是可选字符串，意思是“没有什么事发生的时候，祂大概是什么样子”，与 observation / avoid 并列存在；随 voice 一起存、recall 认领后一起带出；校准不碰它，见第八节
 - 注入对话时作为背景参考，不作为强制执行的规则
 - voice 不在对话开始时自动带出。只有 recall 命中了对应 Episode、且AI主动认领后，才把那条 Episode 关联的 voice 一起带出来。平时不带，见第六节。
 - 校准只校准 voice，挂载关系见第八节，不要把校准挂到整条 Episode 或 feeling 上。
@@ -284,7 +299,7 @@ feeling 往往本身就只有短短一句，任何“摘要”都很容易等于
 校准只改表达层，不动底层感觉。落到字段上只有一句：
 
 - **校准的唯一对象是 voice**，具体是 `voice.observation`（string）和 `voice.avoid`（string 数组）这两个字段。
-- **不校准** feeling、cause、meaning、carry，也不校准 band。这些字段没有“校准版”，代码里不许给它们加 `calibrations[]`，不许用校准去覆盖或改写它们。
+- **不校准** feeling、cause、meaning、carry，也不校准 band。这些字段没有“校准版”，代码里不许给它们加 `calibrations[]`，不许用校准去覆盖或改写它们。v0.4.2 新增的 `voice.base_tone` 同样不校准：校准只改 observation / avoid，base_tone 原样保留，随 voice 一起带出。
 - 一条 Episode 没有 voice 时，不能对它发起 voice 校准；实例拥有者说“这不像你”但指的是 feeling 本身时，走 reflect / commit 写一条新状态，不走校准，不要硬造一个 voice 出来挂校准。
 
 **校准流程：**
@@ -460,7 +475,7 @@ radius/
 
 ## 十三、验收标准
 
-逐项验，任一项不过只返工那一项，并交回对应证据。前 11 项沿用 v0.2 并按 v0.3 口径收紧，第 12–18 项是 v0.3 新增，专验本版补的四处缝隙：
+逐项验，任一项不过只返工那一项，并交回对应证据。前 11 项沿用 v0.2 并按 v0.3 口径收紧，第 12–18 项是 v0.3 新增，第 19–21 项是 v0.4.2 新增，专验本版补的四个字段：
 
 1. commit 不填 pleasure_band / arousal_band 能成功；传入 float 坐标被拒绝或被明确报错，不被静默存下。
 2. 任何给实例拥有者看的界面、导出（非 debug 字段）和对话注入里，都找不到 -1 到 1 的小数坐标。
@@ -480,3 +495,6 @@ radius/
 16. **校准只挂 voice：** 对一条记录做一次校准，验证 `calibrations[]` 挂在 voice 下，`original` / `revised` 都是 `{ observation, avoid[] }` 对象，feeling / cause / meaning 在校准前后逐字不变；对没有 voice 的记录发起校准应被拒绝并给出说明。
 17. **软删回退：** 连续 commit 三条，软删最新一条，`radius_get` 返回次新那条并带回退标记；把三条全删后，get 返回 `state: "empty"` 的空状态，不报错、不返回已删记录。
 18. **算子落盘：** 配置里能看到实际的 embedding 模型和服务方；把 embedding 配置清空后，recall 返回明确错误而不是退回词频匹配给分；造一条刚写入的和一条 14 天前、28 天前的 Episode，活跃度应分别约为 1.0、0.5、0.25，`inactive_threshold` 为 0.15 而非 null。
+19. **三个新 band：** commit 带 `openness_band` / `temperature_band` / `dominance_band` 能成功写入，`radius_get` / `radius_export` / commit 返回里与 pleasure_band / arousal_band 一起读回；不带也能成功，读回为 null；传 float 或不在枚举里的值被拒绝，不被静默存下；一条 v0.4.2 之前存的旧记录（没有这三个字段）读回时三个字段为 null，不报错、不补默认值。
+20. **base_tone：** commit 的 voice 里带 `base_tone` 能成功写入，随 voice 一起读回；recall 认领后带出的 voice 里有 base_tone；不带 base_tone 的 voice 读回为 null；对一条记录做一次校准后，base_tone 原样保留，三个新 band 也不变，校准记录的 original / revised 里没有 base_tone。
+21. **新 band 不参与召回：** recall 候选里不出现三个新 band 的字段；三个新 band 不参与相似度与 congruence 重排（只算 cause / meaning / feeling 与 pleasure / arousal 的 congruence），不进弱提示。

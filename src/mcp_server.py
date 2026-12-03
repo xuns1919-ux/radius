@@ -85,6 +85,9 @@ _VOICE_SCHEMA = {
     "properties": {
         "observation": {"type": "string"},
         "avoid": {"type": "array", "items": {"type": "string"}},
+        "base_tone": {"type": "string",
+                      "description": "What he is like when nothing is "
+                                     "happening. Optional; not calibrated."},
         "source_episode_id": {"type": "string"},
         "calibrated_by": {"type": "string"},
         "calibrated_at": {"type": "string"},
@@ -158,8 +161,10 @@ TOOLS = [
         "name": "radius_commit",
         "description": (
             "Persist a meaningful change of feeling (spec 3.4). feeling and "
-            "reason are required; pleasure_band / arousal_band are three-band "
-            "enums only, float coordinates are rejected. A prompt-level "
+            "reason are required; pleasure_band / arousal_band / "
+            "openness_band / temperature_band / dominance_band are "
+            "three-band enums only, float coordinates are rejected. "
+            "voice.base_tone is an optional string. A prompt-level "
             "similarity match or a <10 minute gap only warns, never blocks. "
             "If embedding is unavailable the duplicate check is skipped "
             "explicitly and the Episode is still written; recall stays "
@@ -173,6 +178,12 @@ TOOLS = [
                                   "enum": ["negative", "neutral", "positive"]},
                 "arousal_band": {"type": "string",
                                  "enum": ["low", "medium", "high"]},
+                "openness_band": {"type": "string",
+                                  "enum": ["closed", "neutral", "open"]},
+                "temperature_band": {"type": "string",
+                                     "enum": ["cold", "neutral", "warm"]},
+                "dominance_band": {"type": "string",
+                                   "enum": ["low", "medium", "high"]},
                 "cause": {"type": "string"},
                 "meaning": {"type": "string"},
                 "carry": {"type": "string"},
